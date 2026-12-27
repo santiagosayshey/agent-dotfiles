@@ -1,0 +1,12 @@
+{
+  "targets": {
+    "profilarr": {
+      "root": "~/code/dictionarry/profilarr",
+      "links": [
+        { "src": "repos/profilarr/AGENTS.md", "dst": "AGENTS.md" },
+        { "src": "repos/profilarr/AGENTS.md", "dst": "CLAUDE.md" },
+        { "src": "repos/profilarr/.agents", "dst": ".agents" }
+      ]
+    }
+  }
+}
