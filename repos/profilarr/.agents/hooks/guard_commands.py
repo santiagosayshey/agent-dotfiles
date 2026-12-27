@@ -39,6 +39,14 @@ PNPM_DEP_MUTATION_RE = re.compile(
     r"\bpnpm\s+(add|remove|rm|up|update|upgrade)\b"
 )
 
+SAFE_LOCAL_GIT_RE = re.compile(
+    r"^\s*git\s+(-C\s+\S+\s+)?("
+    r"status|diff|log|show|rev-parse|merge-base|fetch|"
+    r"add|commit|switch|checkout\s+-b\s+\S+|checkout\s+(?!.*\s--\s)(?!--\s)[A-Za-z0-9._/-]+|"
+    r"branch(?!\s+-D\b)"
+    r")(\s|$)"
+)
+
 
 def _emit(decision: str, reason: str) -> None:
     print(json.dumps({"decision": decision, "reason": reason}))
@@ -144,9 +152,13 @@ def main() -> int:
         )
         return 0
 
-    # 7. Clean sandboxed commands auto-allow to eliminate babysitting; unsandboxed commands defer to Always Allow.
+    # 7. Clean sandboxed commands and safe local git commands (already branch-guarded above) auto-allow;
+    # other unsandboxed commands defer to Always Allow.
     if bypass:
-        _emit("ask", "")
+        if SAFE_LOCAL_GIT_RE.match(cmd):
+            _emit("allow", "")
+        else:
+            _emit("ask", "")
     else:
         _emit("allow", "")
     return 0
