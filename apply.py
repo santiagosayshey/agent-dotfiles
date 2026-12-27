@@ -4,15 +4,113 @@
 from __future__ import annotations
 
 import argparse
-import filecmp
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 
 REPO_ROOT = Path(__file__).resolve().parent
 DEFAULT_MANIFEST = REPO_ROOT / "manifest.json"
 IGNORE_NAMES = frozenset({"__pycache__", ".DS_Store"})
+MANAGED_PREFIX = "Managed by ~/code/agent-dotfiles"
+MANAGED_MD_RE = re.compile(r"^<!-- Managed by ~/code/agent-dotfiles \([^\n]+\):[^\n]* -->\n")
+MANAGED_HASH_RE = re.compile(r"^# Managed by ~/code/agent-dotfiles \([^\n]+\):[^\n]*\n")
+HASH_COMMENT_SUFFIXES = frozenset({".py", ".sh", ".yml", ".yaml", ".toml"})
+
+
+def _header_text(src: Path) -> str:
+    rel_src = src.resolve().relative_to(REPO_ROOT).as_posix()
+    return (
+        f"{MANAGED_PREFIX} ({rel_src}): edit in ~/code/agent-dotfiles, "
+        "commit and push, then run `python3 ~/code/agent-dotfiles/apply.py`."
+    )
+
+
+def _render_for_target(src: Path) -> bytes:
+    raw = src.read_bytes()
+    suffix = src.suffix.lower()
+    if suffix != ".md" and suffix not in HASH_COMMENT_SUFFIXES:
+        return raw
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw
+
+    header_body = _header_text(src)
+    if suffix == ".md":
+        comment = f"<!-- {header_body} -->"
+        if text.startswith("---\n"):
+            end_idx = text.find("\n---\n", 4)
+            if end_idx != -1:
+                insert_at = end_idx + len("\n---\n")
+                return (text[:insert_at] + f"{comment}\n" + text[insert_at:]).encode("utf-8")
+        return (f"{comment}\n\n" + text).encode("utf-8")
+
+    comment = f"# {header_body}"
+    if text.startswith("#!"):
+        nl = text.find("\n")
+        if nl != -1:
+            insert_at = nl + 1
+            return (text[:insert_at] + f"{comment}\n" + text[insert_at:]).encode("utf-8")
+    return (f"{comment}\n" + text).encode("utf-8")
+
+
+def _strip_managed_header(raw: bytes, suffix: str) -> bytes:
+    suffix = suffix.lower()
+    if suffix != ".md" and suffix not in HASH_COMMENT_SUFFIXES:
+        return raw
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw
+
+    if suffix == ".md":
+        if text.startswith("---\n"):
+            end_idx = text.find("\n---\n", 4)
+            if end_idx != -1:
+                insert_at = end_idx + len("\n---\n")
+                m = MANAGED_MD_RE.match(text[insert_at:])
+                if m:
+                    return (text[:insert_at] + text[insert_at + m.end() :]).encode("utf-8")
+                return raw
+        m = MANAGED_MD_RE.match(text)
+        if m:
+            rest = text[m.end() :]
+            if rest.startswith("\n"):
+                rest = rest[1:]
+            return rest.encode("utf-8")
+        return raw
+
+    if text.startswith("#!"):
+        nl = text.find("\n")
+        if nl != -1:
+            insert_at = nl + 1
+            m = MANAGED_HASH_RE.match(text[insert_at:])
+            if m:
+                return (text[:insert_at] + text[insert_at + m.end() :]).encode("utf-8")
+            return raw
+    m = MANAGED_HASH_RE.match(text)
+    if m:
+        return text[m.end() :].encode("utf-8")
+    return raw
+
+
+def _bytes_match(src: Path, dst: Path, *, pull: bool) -> bool:
+    if pull:
+        return _strip_managed_header(src.read_bytes(), src.suffix) == dst.read_bytes()
+    return _render_for_target(src) == dst.read_bytes()
+
+
+def _write_file(src: Path, dst: Path, *, pull: bool) -> None:
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    content = (
+        _strip_managed_header(src.read_bytes(), src.suffix)
+        if pull
+        else _render_for_target(src)
+    )
+    dst.write_bytes(content)
+    shutil.copystat(src, dst)
 
 
 def _iter_files(base: Path) -> dict[str, Path]:
@@ -29,7 +127,7 @@ def _iter_files(base: Path) -> dict[str, Path]:
     return out
 
 
-def _diff_paths(src: Path, dst: Path) -> list[str]:
+def _diff_paths(src: Path, dst: Path, *, pull: bool = False) -> list[str]:
     if dst.is_symlink():
         return ["target is a symlink (expected real file/dir)"]
     if not dst.exists():
@@ -37,7 +135,7 @@ def _diff_paths(src: Path, dst: Path) -> list[str]:
     if src.is_file() != dst.is_file():
         return ["type mismatch (file vs directory)"]
     if src.is_file():
-        return [] if filecmp.cmp(src, dst, shallow=False) else ["modified"]
+        return [] if _bytes_match(src, dst, pull=pull) else ["modified"]
 
     src_files = _iter_files(src)
     dst_files = _iter_files(dst)
@@ -46,14 +144,14 @@ def _diff_paths(src: Path, dst: Path) -> list[str]:
         dp = dst_files.get(rel)
         if dp is None:
             diffs.append(f"missing {rel}")
-        elif not filecmp.cmp(sp, dp, shallow=False):
+        elif not _bytes_match(sp, dp, pull=pull):
             diffs.append(f"modified {rel}")
     for rel in sorted(set(dst_files) - set(src_files)):
         diffs.append(f"extra {rel}")
     return diffs
 
 
-def _sync_pair(src: Path, dst: Path, *, dry_run: bool) -> None:
+def _sync_pair(src: Path, dst: Path, *, dry_run: bool, pull: bool = False) -> None:
     if dry_run:
         return
     if dst.is_symlink():
@@ -61,8 +159,7 @@ def _sync_pair(src: Path, dst: Path, *, dry_run: bool) -> None:
     if src.is_file():
         if dst.is_dir():
             shutil.rmtree(dst)
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, dst)
+        _write_file(src, dst, pull=pull)
         return
 
     if dst.is_file():
@@ -71,9 +168,8 @@ def _sync_pair(src: Path, dst: Path, *, dry_run: bool) -> None:
     dst_files = _iter_files(dst) if dst.is_dir() else {}
     for rel, sp in src_files.items():
         target = dst / rel
-        target.parent.mkdir(parents=True, exist_ok=True)
-        if not target.exists() or not filecmp.cmp(sp, target, shallow=False):
-            shutil.copy2(sp, target)
+        if not target.exists() or not _bytes_match(sp, target, pull=pull):
+            _write_file(sp, target, pull=pull)
     for rel in set(dst_files) - set(src_files):
         extra = dst / rel
         if extra.is_file() or extra.is_symlink():
@@ -119,11 +215,11 @@ def run(args: argparse.Namespace) -> int:
                     print(f"[ERROR] {name}: cannot pull from {dst}")
                     errors += 1
                     continue
-                diffs = _diff_paths(dst, src)
+                diffs = _diff_paths(dst, src, pull=True)
                 if not diffs:
                     print(f"[OK]    {name}: {item['src']} matches {dst}")
                     continue
-                _sync_pair(dst, src, dry_run=args.dry_run)
+                _sync_pair(dst, src, dry_run=args.dry_run, pull=True)
                 tag = "DRY-RUN" if args.dry_run else "PULL"
                 print(f"[{tag}] {name}: {dst} -> {src} ({', '.join(diffs[:4])})")
                 continue

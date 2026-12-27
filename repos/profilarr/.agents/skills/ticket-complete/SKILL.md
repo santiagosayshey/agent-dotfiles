@@ -32,8 +32,8 @@ Follow these steps in order when finishing the current branch:
 6. **Summarize automated reviews:**
    - Read the latest Greptile and Potty (`Docs Review`) comments on the PR and summarize their findings in plain language. Do not act on them until asked.
 7. **Re-review rules:**
-   - Pushing code fixes triggers Greptile automatically.
-   - Adding a companion `profilarr.com` PR link to the PR body triggers Potty automatically; otherwise ask whether to comment `@potty review` to re-run it.
+   - Pushing code fixes triggers both Greptile and Potty automatically on non-draft maintainer PRs.
+   - Adding a companion `profilarr.com` PR link to the PR body also triggers Potty automatically; comment `@potty review` only when re-running without a new push (for example after updating a companion `profilarr.com` PR) or on contributor PRs.
 8. **After merge:**
    - When the user says the PR is merged, assign the PR to the active release milestone (for example `v2.4.0`, asking if unclear) and ensure it is in the `Testing` column on GitHub Project #3 (`Profilarr Roadmap`, owner `Dictionarry-Hub`), skipping Dependabot PRs.
    - If it changes behavior users should know about, add a bullet under `### Upgrade notes` in `.release-notes.md`. If it has off-repo release-day tasks (companion `profilarr.com` PRs or soak checks), add a checkbox to `.notes/release-vX.Y.Z.md`.
