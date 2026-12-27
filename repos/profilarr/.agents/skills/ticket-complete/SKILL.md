@@ -19,7 +19,7 @@ Follow these steps in order when finishing the current branch:
    - **Description:** one plain sentence stating at a high level what changed. No full file paths, no per-file bullets. For investigation-driven PRs, a short `### Background` with the cause and key numbers is fine. Keep every section short.
    - **User-facing docs:** link the companion `profilarr.com` PR as a full URL (`https://github.com/Dictionarry-Hub/profilarr.com/pull/N`), or explain why no update is needed. Never use the short `owner/repo#N` form (the docs review workflow greps for the full URL).
    - **Technical docs:** name updated `docs/` files, or explain why none are needed.
-   - **Testing:** describe tests added and what they cover, or why tests do not apply and how the change can be verified (such as a smoke check on the dev server). Never restate what CI runs. Never describe how tests were run or whether they passed or failed, including local runs.
+   - **Testing:** if tests were added or updated, describe what they cover. If automated tests do not apply (such as docs, `.gitignore`, or trivial chores), state why in one sentence and stop; do not invent "Verify by..." recipes or manual verification steps unless a real manual check was performed on an untested code change. Never restate what CI runs, and never describe how tests were run or whether they passed or failed.
    - **Confirmation:** tick all three checkboxes.
    - Do not include em dashes, process narration, generated summaries, or unrelated context.
 3. **Push and open the PR** (only after user approval):
