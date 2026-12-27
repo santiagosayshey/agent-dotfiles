@@ -35,6 +35,6 @@ Follow these steps in order when finishing the current branch:
    - Pushing code fixes triggers Greptile automatically.
    - Adding a companion `profilarr.com` PR link to the PR body triggers Potty automatically; otherwise ask whether to comment `@potty review` to re-run it.
 8. **After merge:**
-   - When the user says the PR is merged, add it to the next release in `.release-plan.md` (asking which release if unclear).
-   - If it changes behavior users should know about, add a `Release notes:` sub-bullet in `.release-plan.md` and a matching line in `.release-notes.md`.
+   - When the user says the PR is merged, assign the PR to the active release milestone (for example `v2.4.0`, asking if unclear) and ensure it is in the `Testing` column on GitHub Project #3 (`Profilarr Roadmap`, owner `Dictionarry-Hub`), skipping Dependabot PRs.
+   - If it changes behavior users should know about, add a bullet under `### Upgrade notes` in `.release-notes.md`. If it has off-repo release-day tasks (companion `profilarr.com` PRs or soak checks), add a checkbox to `.notes/release-vX.Y.Z.md`.
    - Ask whether to remove `.notes/<slug>/` for the completed ticket.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic Profilarr session brief: git state, active release target, .notes/, and docs/ index."""
+"""Deterministic Profilarr session brief: git state, .notes/, and docs/ index."""
 
 from __future__ import annotations
 
@@ -45,48 +45,6 @@ def _git_section(root: Path) -> list[str]:
         lines.append("- Recent commits:")
         lines.extend(f"  - `{ln}`" for ln in commits.splitlines())
     return lines
-
-
-def _release_target_section(root: Path) -> list[str]:
-    plan_path = root / ".release-plan.md"
-    if not plan_path.is_file():
-        return []
-    try:
-        text = plan_path.read_text(encoding="utf-8")
-    except Exception:
-        return []
-
-    target = ""
-    rel_type = ""
-    status = ""
-    included = 0
-    in_first = False
-    in_included = False
-    for raw in text.splitlines():
-        line = raw.strip()
-        if line.startswith("## "):
-            if in_first:
-                break
-            in_first = True
-            target = line[3:].strip()
-            continue
-        if not in_first:
-            continue
-        if line.startswith("Type:"):
-            rel_type = line.split(":", 1)[1].strip()
-        elif line.startswith("Status:"):
-            status = line.split(":", 1)[1].strip()
-        elif line == "Included:":
-            in_included = True
-        elif in_included and raw.startswith("- "):
-            included += 1
-        elif in_included and line.startswith("---"):
-            break
-
-    if not target:
-        return []
-    meta = ", ".join(part for part in (rel_type, status, f"{included} PRs included") if part)
-    return ["### Active Release Plan (`.release-plan.md`)", f"- Current target: `{target}` ({meta})"]
 
 
 def _notes_section(root: Path) -> list[str]:
@@ -182,7 +140,6 @@ def build_brief(repo_root: Path) -> str:
     blocks: list[list[str]] = [
         ["# Profilarr Deterministic Session Brief"],
         _git_section(root),
-        _release_target_section(root),
         _notes_section(root),
         _docs_index_section(root),
     ]

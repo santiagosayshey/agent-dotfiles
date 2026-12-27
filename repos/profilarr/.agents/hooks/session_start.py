@@ -54,8 +54,8 @@ def main() -> None:
                     "systemMessage": system_msg,
                     "metadata": {
                         "user_markdown": (
-                            "**[Profilarr Session Brief]** Loaded git state, active release target, "
-                            "`.notes/` status, and `docs/` index."
+                            "**[Profilarr Session Brief]** Loaded git state, `.notes/` status, "
+                            "and `docs/` index."
                         )
                     },
                 }

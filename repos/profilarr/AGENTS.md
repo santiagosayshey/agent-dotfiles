@@ -69,7 +69,7 @@ Useful commands: `pnpm install`, `pnpm dev`, `pnpm format`, `pnpm lint`, `pnpm c
 
 ## Session Hygiene & Skills
 
-- `.agents/hooks/session_start.py` automatically injects git state, the `docs/` index, active `.notes/` slugs, and the current `.release-plan.md` target. On `session start`, confirm you are caught up and ask what we are working on without eagerly reading `docs/`.
+- `.agents/hooks/session_start.py` automatically injects git state, active `.notes/` entries, and the `docs/` index. On `session start`, confirm you are caught up and ask what we are working on without eagerly reading `docs/`.
 - `.agents/hooks/compaction_alert.py` fires one-shot context warnings at `200k` and `300k` tokens (no hard stop) and flags `>= 35k` un-delegated main-turn spikes. Do not estimate or mention token counts unless the hook fired on this turn.
 - Load skills on demand:
   - `ticket start`, investigation, implementation, or code review -> `profilarr-workflow`

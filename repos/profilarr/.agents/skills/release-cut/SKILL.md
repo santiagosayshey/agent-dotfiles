@@ -2,17 +2,20 @@
 name: release-cut
 description: >-
   Cut a Profilarr release tag (`cut release vX.Y.Z`): verify develop, compare
-  release dry-run against .release-plan.md, watch the release workflow, confirm
-  GitHub release notes, and roll over .release-plan.md and .release-notes.md.
+  release dry-run against the GitHub milestone and local release checklist,
+  watch the release workflow, confirm GitHub release notes, and roll over
+  milestones and Project #3 cards.
 ---
 
 # Release Cut (`cut release vX.Y.Z`)
 
 Follow these steps in order:
 
-1. **Check `develop` and release plan alignment:**
+1. **Check `develop`, milestone, and checklist alignment:**
    - Confirm `develop` is clean and up to date with `origin/develop`.
-   - Compare `pnpm release:dry` against the included list in `.release-plan.md` and report anything missing on either side.
+   - Compare `pnpm release:dry` against the `vX.Y.Z` GitHub milestone and report anything missing on either side.
+   - Review `.notes/release-vX.Y.Z.md` (if present) for remaining soak checks, companion `profilarr.com` PRs, and open decisions.
+   - Remind the user to check GitHub's private Security Advisories tab for any draft advisories tied to this release.
 2. **Preview release notes:**
    - Run `pnpm release:dry vX.Y.Z .release-notes.md` and show the output.
    - Wait for user approval.
@@ -21,8 +24,8 @@ Follow these steps in order:
 4. **Verify release workflow and GitHub release:**
    - Watch the GitHub Actions release workflow until completion.
    - Confirm the published GitHub release shows the expected intro from `.release-notes.md`.
-5. **Update local release tracking:**
-   - Mark the section in `.release-plan.md` as released with status, release date, and release link.
-   - List any release-day tasks noted under that section (for example publishing advisories, merging companion `profilarr.com` PRs, bulletin announcements) and ask before doing anything public.
-   - Empty `.release-notes.md`.
-   - Ask what goes in the next cut and start its section in `.release-plan.md`.
+5. **Roll over tracking state:**
+   - Move `vX.Y.Z` items on GitHub Project #3 (`Profilarr Roadmap`, owner `Dictionarry-Hub`) from `Testing` to `Released`, and close the `vX.Y.Z` milestone.
+   - List any post-release tasks from `.notes/release-vX.Y.Z.md` (such as publishing advisories, merging companion `profilarr.com` PRs, or bulletin announcements) and ask before doing anything public.
+   - Empty `.release-notes.md` and ask whether to remove `.notes/release-vX.Y.Z.md`.
+   - Ensure the next target milestone exists on GitHub.
