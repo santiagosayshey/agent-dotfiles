@@ -114,7 +114,7 @@ Rules & Boundaries:
 - You may make checkpoint commits freely on `<branch-name>` in any order to track or revert your work. Do NOT add `Co-Authored-By` or AI trailers.
 - NEVER run `git push`, `gh pr create`, or any mutating GitHub command.
 - Follow Profilarr conventions: Svelte 5 without runes, `#stores/page.ts`, `#` imports with real extensions (no `../`), no `any`, `#ui/*` wrappers, OpenAPI-first + `pnpm generate:api-types` for `/api/v1/*`, new migrations only (never edit applied migrations), no em dashes in docs/comments/strings.
-- Local Testing Policy: do NOT run lint, typecheck, build, or test suites repeatedly after small edits. Complete the full planned implementation first, then run only the verification checks listed in `plan.md` (if any) once ready to present.
+- TDD & Local Testing Policy: where tests apply, follow TDD first (write the tests first, run the targeted test file once to confirm Red, implement the full planned change, then run the verification checks listed in `plan.md` once ready to present). Do NOT run lint, typecheck, build, or full test suites repeatedly after small edits.
 - Stay strictly scoped to `plan.md`. Note any unrelated issues found instead of fixing them.
 
 Return Digest (<= 25 lines):

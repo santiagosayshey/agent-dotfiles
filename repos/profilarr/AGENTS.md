@@ -64,7 +64,7 @@ Useful commands: `pnpm install`, `pnpm dev`, `pnpm format`, `pnpm lint`, `pnpm c
 - Nothing is committed directly to `develop`; all changes land via squash-merged PRs targeting `develop`.
 - Branch off `develop` using `feat/`, `fix/`, `hotfix/`, `refactor/`, `chore/`, or `docs/`.
 - **Branch commits:** on a working branch, the Implementer may make checkpoint commits freely in whatever order helps track and revert work. Never push without explicit approval, never commit on `develop`, and never add `Co-Authored-By` or AI attribution trailers.
-- **Local Testing Policy:** do not run lint, typecheck, build, or test suites repeatedly after small edits. Finish the planned implementation first, then run only the relevant verification checks once ready to present; PR CI runs the full matrix.
+- **TDD & Local Testing Policy:** follow TDD first for code changes where tests apply: write the tests first, confirm the new tests fail (Red), implement the full planned change, then run only the relevant verification checks once ready to present (Green). Do not run lint, typecheck, build, or full test suites repeatedly after small edits; PR CI runs the full matrix.
 - PR CI builds x86 only; arm64 checks locally require QEMU + `docker buildx build --platform linux/arm64`.
 
 ## Session Hygiene & Skills
