@@ -10,14 +10,14 @@ import subprocess
 import sys
 
 
-PROTECTED_BRANCHES = frozenset({"main"})
+PROTECTED_BRANCHES = frozenset({"develop", "main"})
 
 DESTRUCTIVE_GIT_RE = re.compile(
     r"\bgit\s+(reset\s+--hard|clean\s+-[a-zA-Z]*f|branch\s+-D)\b"
 )
 
 FORCE_PUSH_PROTECTED_RE = re.compile(
-    r"\bgit\s+push\b.*(--force\b|--force-with-lease\b|-f\b).*\bmain\b"
+    r"\bgit\s+push\b.*(--force\b|--force-with-lease\b|-f\b).*\b(develop|main)\b"
 )
 
 GIT_COMMIT_RE = re.compile(r"\bgit\s+commit\b")
@@ -97,7 +97,7 @@ def main() -> int:
         return 0
 
     if FORCE_PUSH_PROTECTED_RE.search(cmd):
-        _emit("deny", "Blocked force push targeting protected branch (main).")
+        _emit("deny", "Blocked force push targeting protected branch (develop/main).")
         return 0
 
     if DESTRUCTIVE_GIT_RE.search(cmd):
@@ -112,7 +112,7 @@ def main() -> int:
         if branch in PROTECTED_BRANCHES:
             _emit(
                 "deny",
-                f"Blocked commit on protected branch `{branch}`. Create a feature/fix/chore branch off `main` first.",
+                f"Blocked commit on protected branch `{branch}`. Create a feature/fix/chore branch off `develop` first.",
             )
             return 0
 

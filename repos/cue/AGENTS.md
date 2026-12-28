@@ -29,7 +29,7 @@
 - **Always delegate to subagents (never do directly in main):**
   - Reading full `docs/` files, reading `cmd/`, `internal/`, or `tests/` to investigate bugs or features, and web/issue research -> **Investigator**.
   - Multi-file or app-code edits, branch creation, checkpoint commits, and end-of-task verification -> **Implementer**.
-  - Reviewing `git diff main...HEAD` against the plan and `docs/` -> **Reviewer**.
+  - Reviewing `git diff develop...HEAD` against the plan and `docs/` -> **Reviewer**.
 - **Subagent model cap:** Cap all subagents at `High` (for example `Gemini Neon (High)`). Never let subagents inherit `XHigh` unless the user explicitly asks.
 - **Leaf safety:** Define write/review subagents with `EnableSubagentTools: false` so subagents cannot spawn nested trees.
 - **Return contract:** Subagents write full investigations, plans, and reviews to `.notes/<slug>/` (gitignored) and return concise digests (`<= 35` lines) to main.
@@ -53,8 +53,8 @@ Core stack: pure Go (no CGO), SQLite via `modernc.org/sqlite` (WAL, `STRICT`, FT
 
 ## Workflow, Commits & Local Testing Policy
 
-- Branch off `main` using `feat/`, `fix/`, `refactor/`, `chore/`, or `docs/`.
-- **Branch commits:** on a working branch, the Implementer may make checkpoint commits freely in whatever order helps track and revert work. Never push without explicit approval, never commit on `main`, and never add `Co-Authored-By` or AI attribution trailers.
+- Branch off `develop` using `feat/`, `fix/`, `refactor/`, `chore/`, or `docs/`.
+- **Branch commits:** on a working branch, the Implementer may make checkpoint commits freely in whatever order helps track and revert work. Never push without explicit approval, never commit on `develop` or `main`, and never add `Co-Authored-By` or AI attribution trailers.
 - **TDD & Local Testing Policy:** Follow TDD first with black-box contract tests (`tests/contract/`, real server via `t.TempDir()` + `httptest.NewServer` + `cue.db`/`jobs.db`, zero mocks) and pure unit tests for high-branching domain logic (layer merge, credit derivation, tag normalization). Write the tests first, confirm Red, implement the full planned change, then run targeted `go test` and `golangci-lint` once ready to present (Green).
 
 ## Session Hygiene & Skills

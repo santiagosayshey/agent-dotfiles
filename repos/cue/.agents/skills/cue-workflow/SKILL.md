@@ -27,8 +27,8 @@ Main session is strictly **Orchestrator-only**: it handles user alignment, trade
 |---|---|---|---|
 | **Orchestrator** | Main session | User alignment, plan discussion, writing `.notes/<slug>/plan.md`, dispatching leaf subagents, human gates | Reading `cmd/`/`internal/`/`tests/`/`docs/` bodies directly, editing app code, running local test/lint suites |
 | **Investigator** | Defined `cue-investigator` (`EnableWriteTools: true`, `EnableSubagentTools: false`) | Reading `docs/`, `cmd/`, `internal/`, `tests/`; read-only `gh`; writing **only** `.notes/<slug>/investigation.md` | Editing any file outside `.notes/<slug>/`, creating branches/commits, pushing, running tests/builds |
-| **Implementer** | Defined `cue-implementer` (`EnableWriteTools: true`, `EnableSubagentTools: false`) | Creating working branch off `main`, editing scoped files, making checkpoint commits freely on that branch, running targeted verification once ready to present | Committing on `main`, running `git push`, running `gh` mutations, adding `Co-Authored-By` trailers, running tests repeatedly mid-edit, adding/upgrading Go modules without approval |
-| **Reviewer** | Defined `cue-reviewer` (`EnableWriteTools: true`, `EnableSubagentTools: false`) | Reading `git diff main...HEAD`, `git log`, `docs/`, `.notes/<slug>/*.md`; writing **only** `.notes/<slug>/review.md` | Editing source/docs/test files, creating commits, pushing, running test/build suites |
+| **Implementer** | Defined `cue-implementer` (`EnableWriteTools: true`, `EnableSubagentTools: false`) | Creating working branch off `develop`, editing scoped files, making checkpoint commits freely on that branch, running targeted verification once ready to present | Committing on `develop`/`main`, running `git push`, running `gh` mutations, adding `Co-Authored-By` trailers, running tests repeatedly mid-edit, adding/upgrading Go modules without approval |
+| **Reviewer** | Defined `cue-reviewer` (`EnableWriteTools: true`, `EnableSubagentTools: false`) | Reading `git diff develop...HEAD`, `git log`, `docs/`, `.notes/<slug>/*.md`; writing **only** `.notes/<slug>/review.md` | Editing source/docs/test files, creating commits, pushing, running test/build suites |
 
 ## Lifecycle
 
@@ -45,9 +45,9 @@ Main session is strictly **Orchestrator-only**: it handles user alignment, trade
 
 ### Stage 3: Implementation -> Implementer
 1. Dispatch `cue-implementer` passing paths to `.notes/<slug>/investigation.md` and `.notes/<slug>/plan.md`.
-2. Implementer branches off `main`, follows Contract/Pure-Unit TDD (write tests -> confirm Red -> implement -> run targeted `go test` and `golangci-lint` once ready -> Green), commits checkpoints freely on the working branch, and returns a `<= 25`-line digest.
+2. Implementer branches off `develop`, follows Contract/Pure-Unit TDD (write tests -> confirm Red -> implement -> run targeted `go test` and `golangci-lint` once ready -> Green), commits checkpoints freely on the working branch, and returns a `<= 25`-line digest.
 
 ### Stage 4: Code Review -> Reviewer
-1. Dispatch `cue-reviewer` to audit `git diff main...HEAD` against `.notes/<slug>/plan.md` and `docs/DESIGN.md`.
+1. Dispatch `cue-reviewer` to audit `git diff develop...HEAD` against `.notes/<slug>/plan.md` and `docs/DESIGN.md`.
 2. Reviewer writes P0/P1/P2 findings with exact `file:line` references to `.notes/<slug>/review.md` and returns a `<= 35`-line verdict + digest.
 3. Present findings to the user. Only dispatch Implementer for fixes the user approves.
