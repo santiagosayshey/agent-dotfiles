@@ -60,7 +60,7 @@ Core stack: pure Go (no CGO), SQLite via `modernc.org/sqlite` (WAL, `STRICT`, FT
 ## Session Hygiene & Skills
 
 - `AGENTS.md`, `CLAUDE.md`, and `.agents/` are synced from `~/code/agent-dotfiles`. Do not edit them only in this workspace; edit in `~/code/agent-dotfiles`, commit and push, then run `python3 ~/code/agent-dotfiles/apply.py`.
-- `.agents/hooks/session_start.py` automatically injects git state, active `.notes/` entries, and the `docs/` index. On `session start`, confirm you are caught up and ask what we are working on without eagerly reading `docs/`.
+- `.agents/hooks/session_start.py` automatically injects git state, `.notes/TODO.md` (the session handoff/scratchpad), active `.notes/` entries, and the `docs/` index. On `session start`, confirm you are caught up and ask what we are working on without eagerly reading `docs/`.
 - `.agents/hooks/compaction_alert.py` fires one-shot context warnings at `200k` and `300k` tokens (no hard stop) and flags `>= 35k` un-delegated main-turn spikes. Do not estimate or mention token counts unless the hook fired on this turn.
 - Load skills on demand:
   - `ticket start`, investigation, implementation, or code review -> `cue-workflow`

@@ -46,13 +46,29 @@ def _git_section(root: Path) -> list[str]:
     return lines
 
 
+def _todo_section(root: Path) -> list[str]:
+    todo_path = root / ".notes" / "TODO.md"
+    if not todo_path.is_file():
+        return []
+    try:
+        content = todo_path.read_text(encoding="utf-8").strip()
+    except Exception:
+        return []
+    if not content:
+        return []
+    lines = content.splitlines()
+    if len(lines) > 60:
+        lines = [*lines[:60], "... (truncated; read .notes/TODO.md for full file)"]
+    return ["### Session Handoff (`.notes/TODO.md`)", *lines]
+
+
 def _notes_section(root: Path) -> list[str]:
     notes_dir = root / ".notes"
     if not notes_dir.is_dir():
         return []
     entries: list[str] = []
     for child in sorted(notes_dir.iterdir(), key=lambda p: p.name.lower()):
-        if child.name.startswith(".") or child.name == "archive":
+        if child.name.startswith(".") or child.name in ("archive", "TODO.md"):
             continue
         if child.is_dir():
             files = sorted(f.name for f in child.iterdir() if f.is_file())
@@ -97,6 +113,7 @@ def build_brief(repo_root: Path) -> str:
     blocks: list[list[str]] = [
         ["# cue Deterministic Session Brief"],
         _git_section(root),
+        _todo_section(root),
         _notes_section(root),
         _docs_index_section(root),
     ]
