@@ -1,0 +1,37 @@
+{
+  "cue-session-start": {
+    "enabled": true,
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python3 ./hooks/session_start.py",
+        "timeout": 10
+      }
+    ]
+  },
+  "cue-context-watch": {
+    "enabled": true,
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python3 ./hooks/compaction_alert.py",
+        "timeout": 10
+      }
+    ]
+  },
+  "cue-command-guard": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./hooks/guard_commands.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

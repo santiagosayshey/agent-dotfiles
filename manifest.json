@@ -7,6 +7,14 @@
         { "src": "repos/profilarr/AGENTS.md", "dst": "CLAUDE.md" },
         { "src": "repos/profilarr/.agents", "dst": ".agents" }
       ]
+    },
+    "cue": {
+      "root": "~/code/cue",
+      "links": [
+        { "src": "repos/cue/AGENTS.md", "dst": "AGENTS.md" },
+        { "src": "repos/cue/AGENTS.md", "dst": "CLAUDE.md" },
+        { "src": "repos/cue/.agents", "dst": ".agents" }
+      ]
     }
   }
 }
