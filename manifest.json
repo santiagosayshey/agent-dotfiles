@@ -15,6 +15,14 @@
         { "src": "repos/cue/AGENTS.md", "dst": "CLAUDE.md" },
         { "src": "repos/cue/.agents", "dst": ".agents" }
       ]
+    },
+    "profilarr.com": {
+      "root": "~/code/dictionarry/profilarr.com",
+      "links": [
+        { "src": "repos/profilarr.com/AGENTS.md", "dst": "AGENTS.md" },
+        { "src": "repos/profilarr.com/AGENTS.md", "dst": "CLAUDE.md" },
+        { "src": "repos/profilarr.com/.agents", "dst": ".agents" }
+      ]
     }
   }
 }
