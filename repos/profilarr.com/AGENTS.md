@@ -29,7 +29,7 @@
 - Main session is strictly **Orchestrator-only** to minimize context growth and prevent context rot.
 - **Main owns:** user alignment, tradeoff and architecture discussion, writing `.notes/<slug>/plan.md`, dispatching subagents, and human approval gates (plan, push/PR).
 - **Always delegate to subagents (never do directly in main):**
-  - Reading full `docs/` files, reading `src/`, `tests/`, `tooling/`, or `worker/` to investigate bugs or features, and cross-repo/GitHub research -> **Investigator**.
+  - Reading full `docs/` files, reading `src/`, `tests/`, or `tooling/` to investigate bugs or features, and cross-repo/GitHub research -> **Investigator**.
   - Multi-file edits, app/tooling/docs edits, branch creation, checkpoint commits, and end-of-task verification -> **Implementer**.
   - Reviewing `git diff develop...HEAD` against the plan and `docs/` on technical PRs -> **Reviewer**.
 - **Subagent model cap:** Cap all subagents at `High` (for example `Gemini Neon (High)`). Never let subagents inherit `XHigh` unless the user explicitly asks.
@@ -40,9 +40,9 @@
 
 `profilarr.com` is the static documentation site for the Dictionarry ecosystem, serving Profilarr user documentation, an OpenAPI v1 reference, a PCD entity browser, dev logs, and wiki articles. It runs on SvelteKit 3 (Svelte 5 with runes), mdsvex, Tailwind CSS 4, Node.js 22+, and pnpm 11+, pre-rendered via `@sveltejs/adapter-static` and deployed to GitHub Pages.
 
-Build-time pipelines live in `tooling/` (`compile:api`, `compile:pcd`, `compile:elo`, and custom lint rules in `tooling/lint/`). Generated data under `src/lib/data/{pcd,api,elo}/` is gitignored. A Cloudflare Worker + D1 click store for search Elo lives in `worker/`.
+Build-time pipelines live in `tooling/` (`compile:api`, `compile:pcd`, and custom lint rules in `tooling/lint/`). Generated data under `src/lib/data/{pcd,api}/` is gitignored.
 
-Useful commands: `pnpm install`, `pnpm dev`, `pnpm format`, `pnpm format:check`, `pnpm test`, `pnpm check`, `pnpm build`, `pnpm lint`, `pnpm lint:eslint`, `pnpm lint:ui`, `pnpm lint:seo`, `pnpm lint:llm`, `pnpm lint:exports`, `pnpm lint:media`, `pnpm compile:api`, `pnpm compile:pcd`, `pnpm compile:elo`, `pnpm worker:dev`, `pnpm worker:migrate`.
+Useful commands: `pnpm install`, `pnpm dev`, `pnpm format`, `pnpm format:check`, `pnpm test`, `pnpm check`, `pnpm build`, `pnpm lint`, `pnpm lint:eslint`, `pnpm lint:ui`, `pnpm lint:seo`, `pnpm lint:llm`, `pnpm lint:exports`, `pnpm lint:media`, `pnpm compile:api`, `pnpm compile:pcd`.
 
 ## Coding Conventions & Invariants
 
@@ -62,7 +62,7 @@ Useful commands: `pnpm install`, `pnpm dev`, `pnpm format`, `pnpm format:check`,
 - Branch off `develop` using `feat/`, `fix/`, `refactor/`, `chore/`, `docs/`, or `style/`.
 - **Branch commits:** on a working branch, the Implementer may make checkpoint commits freely in whatever order helps track and revert work. Never push without explicit approval, never commit on `develop` or `main`, and never add `Co-Authored-By` or AI attribution trailers.
 - **Hybrid TDD & Local Testing Policy:**
-  - For pure logic, tooling, serializers, search, filter, worker, or lint-rule changes (`src/lib/shared/`, `tooling/`, `worker/`), follow TDD first: write the tests first, confirm Red with targeted `pnpm test <path>`, implement the full planned change, then run targeted verification once ready to present (Green).
+  - For pure logic, tooling, serializers, search, filter, or lint-rule changes (`src/lib/shared/`, `tooling/`), follow TDD first: write the tests first, confirm Red with targeted `pnpm test <path>`, implement the full planned change, then run targeted verification once ready to present (Green).
   - For UI, layout, or docs-page edits, run at most one fast source-only check when relevant (`pnpm lint:ui`, `pnpm lint:media`, `pnpm lint:eslint`, or `pnpm format:check`) once ready. Do not run `pnpm compile:pcd`, `pnpm build`, or full `pnpm lint`/`pnpm check` locally unless requested; PR CI runs the full matrix.
 
 ## Session Hygiene & Skills

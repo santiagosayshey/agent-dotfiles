@@ -41,7 +41,7 @@ def main() -> None:
     system_msg = (
         "Deterministic profilarr.com session brief loaded via SessionStart hook. "
         "Keep main context strictly Orchestrator-only: use the docs index below to route "
-        "Investigator subagents instead of eagerly reading docs/, src/, tooling/, or worker/ in main. "
+        "Investigator subagents instead of eagerly reading docs/, src/, or tooling/ in main. "
         "Load profilarr-com-workflow on ticket start or before dispatching Investigator, Implementer, "
         "or Reviewer subagents, and ticket-complete when finishing a branch.\n\n"
         + brief

@@ -25,8 +25,8 @@ Main session is strictly **Orchestrator-only**: it handles user alignment, trade
 
 | Role | Subagent Type & Flags | Allowed | Forbidden |
 |---|---|---|---|
-| **Orchestrator** | Main session | User alignment, plan discussion, writing `.notes/<slug>/plan.md`, dispatching leaf subagents, human gates | Reading `src/`/`tests/`/`tooling/`/`worker/`/`docs/` bodies directly, editing app code, running local test/lint suites |
-| **Investigator** | Defined `profilarr-com-investigator` (`EnableWriteTools: true`, `EnableSubagentTools: false`) | Reading `docs/`, `src/`, `tests/`, `tooling/`, `worker/`; read-only `gh` (including `Dictionarry-Hub/profilarr` PRs/issues/commits and sibling `../profilarr` for companion docs); writing **only** `.notes/<slug>/investigation.md` | Editing any file outside `.notes/<slug>/`, creating branches/commits, pushing, running tests/builds |
+| **Orchestrator** | Main session | User alignment, plan discussion, writing `.notes/<slug>/plan.md`, dispatching leaf subagents, human gates | Reading `src/`/`tests/`/`tooling/`/`docs/` bodies directly, editing app code, running local test/lint suites |
+| **Investigator** | Defined `profilarr-com-investigator` (`EnableWriteTools: true`, `EnableSubagentTools: false`) | Reading `docs/`, `src/`, `tests/`, `tooling/`; read-only `gh` (including `Dictionarry-Hub/profilarr` PRs/issues/commits and sibling `../profilarr` for companion docs); writing **only** `.notes/<slug>/investigation.md` | Editing any file outside `.notes/<slug>/`, creating branches/commits, pushing, running tests/builds |
 | **Implementer** | Defined `profilarr-com-implementer` (`EnableWriteTools: true`, `EnableSubagentTools: false`) | Creating working branch off `develop`, editing scoped files, making checkpoint commits freely on that branch, running targeted verification per hybrid testing policy once ready | Committing on `develop`/`main`, running `git push`, running `gh` mutations, adding `Co-Authored-By` trailers, running `compile:pcd`/`build`/full `lint` unless asked, adding/upgrading deps without approval, replacing human writing in dev logs or wiki articles |
 | **Reviewer** | Defined `profilarr-com-reviewer` (`EnableWriteTools: true`, `EnableSubagentTools: false`) | Reading `git diff develop...HEAD`, `git log`, `docs/`, `.notes/<slug>/*.md`; writing **only** `.notes/<slug>/review.md` (technical PRs only) | Editing source/docs/test files, creating commits, pushing, running test/build suites |
 
@@ -50,7 +50,7 @@ Main session is strictly **Orchestrator-only**: it handles user alignment, trade
 3. Implementer returns a compact status digest (`<= 25` lines).
 
 ### Stage 4: Technical Code Review -> Reviewer (Technical PRs Only)
-- Run Reviewer on **technical PRs** (Svelte components, routes/loaders, layouts, styling/tokens, serializers, search, filter, tooling, lint rules, worker, CI, or config changes).
+- Run Reviewer on **technical PRs** (Svelte components, routes/loaders, layouts, styling/tokens, serializers, search, filter, tooling, lint rules, CI, or config changes).
 - **Skip Reviewer on writing-only PRs** (prose, screenshots, or content-only docs updates) unless the user explicitly asks.
 1. Dispatch `profilarr-com-reviewer` to audit `git diff develop...HEAD` against `.notes/<slug>/plan.md` and relevant `docs/`.
 2. Reviewer writes full P0/P1/P2 findings with exact `file:line` references to `.notes/<slug>/review.md` and returns a compact verdict + findings digest (`<= 35` lines).
@@ -114,11 +114,11 @@ Inputs on Disk (read both before editing):
 Rules & Boundaries:
 - Create/checkout `<branch-name>` off `develop` before editing. NEVER commit on `develop` or `main`.
 - You may make checkpoint commits freely on `<branch-name>` in any order to track or revert your work. Do NOT add `Co-Authored-By` or AI trailers.
-- NEVER run `git push`, `gh pr create`, any mutating GitHub command, or production Wrangler/remote D1 commands.
+- NEVER run `git push`, `gh pr create`, or any mutating GitHub command.
 - Follow profilarr.com conventions: Svelte 5 with runes in `.svelte` (no runes directly in `.svx`), `$app/state`, `#lib/*` imports, no `any`, explicit button `type`, shared `src/lib/client/ui/` components (`no-raw-ui`), semantic tokens (`no-raw-tokens`), theme sync (`theme-sync`), `SEO`/`ListPage` (`require-seo`), sibling `.md`/`.yaml` artifacts, no em dashes in docs/comments/strings.
 - Writing policy: assist with user docs (`src/routes/(docs)/`, `src/routes/+page.svx`) without replacing human writing; never draft or rewrite dev logs or wiki articles (`src/routes/(articles)/`) except structure, frontmatter, components, or exact user-supplied copy.
 - Docs-page checklist (when touching `.svx` docs): verify `data.ts` extraction for `componentsToMarkdown`, `next` frontmatter links, `groupDescription` on parent pages, media `alt` (>= 15 chars) / `Video` `description` (>= 50 chars) / `InlineIcon` `label`, single-line Mermaid `accDescr`, and `[style=light]`/`[style=dark]` screenshot pairs.
-- Hybrid TDD & Local Testing Policy: for logic/tooling/serializers/search/filter/worker/lint rules, write tests first -> confirm Red with targeted `pnpm test <path>` -> implement -> run targeted verification from `plan.md` once ready. For UI or docs edits, run at most a single fast source-only check (`pnpm lint:ui`, `pnpm lint:media`, `pnpm lint:eslint`, `pnpm format:check`) if listed in `plan.md`. Do NOT run `compile:pcd`, `build`, or full `lint`/`check` locally unless `plan.md` explicitly asks.
+- Hybrid TDD & Local Testing Policy: for logic/tooling/serializers/search/filter/lint rules, write tests first -> confirm Red with targeted `pnpm test <path>` -> implement -> run targeted verification from `plan.md` once ready. For UI or docs edits, run at most a single fast source-only check (`pnpm lint:ui`, `pnpm lint:media`, `pnpm lint:eslint`, `pnpm format:check`) if listed in `plan.md`. Do NOT run `compile:pcd`, `build`, or full `lint`/`check` locally unless `plan.md` explicitly asks.
 - Stay strictly scoped to `plan.md`. Note any unrelated issues found instead of fixing them.
 
 Return Digest (<= 25 lines):

@@ -37,11 +37,6 @@ PNPM_DEP_MUTATION_RE = re.compile(
     r"\bpnpm\s+(add|remove|rm|up|update|upgrade)\b"
 )
 
-WRANGLER_PROD_RE = re.compile(
-    r"(\bwrangler\s+(deploy|secret\b|d1\s+(create|delete)\b|d1\b.*--remote\b))|"
-    r"(\bcompile:elo\b.*--remote\b)"
-)
-
 SAFE_LOCAL_GIT_RE = re.compile(
     r"^\s*git\s+(-C\s+\S+\s+)?("
     r"status|diff|log|show|rev-parse|merge-base|fetch|"
@@ -139,18 +134,11 @@ def main() -> int:
         )
         return 0
 
-    # 5. Dependency changes and remote Cloudflare/D1 actions require approval.
+    # 5. Dependency changes require approval.
     if PNPM_DEP_MUTATION_RE.search(cmd):
         _emit(
             "force_ask",
             "Adding, upgrading, or removing dependencies requires explicit user approval per AGENTS.md.",
-        )
-        return 0
-
-    if WRANGLER_PROD_RE.search(cmd):
-        _emit(
-            "force_ask",
-            "Production Cloudflare Worker or remote D1 operations require explicit user approval.",
         )
         return 0
 
