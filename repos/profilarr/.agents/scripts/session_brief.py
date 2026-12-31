@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic Profilarr session brief: git state, .notes/, and docs/ index."""
+"""Deterministic Profilarr session brief: git state, .notes/TODO.md, .notes/, and docs/ index."""
 
 from __future__ import annotations
 
@@ -47,23 +47,54 @@ def _git_section(root: Path) -> list[str]:
     return lines
 
 
+def _todo_section(root: Path) -> list[str]:
+    todo_path = root / ".notes" / "TODO.md"
+    if not todo_path.is_file():
+        return []
+    try:
+        content = todo_path.read_text(encoding="utf-8").strip()
+    except Exception:
+        return []
+    if not content:
+        return []
+    lines = content.splitlines()
+    if len(lines) > 60:
+        lines = [*lines[:60], "... (truncated; read .notes/TODO.md for full file)"]
+    return ["### Session Handoff (`.notes/TODO.md`)", *lines]
+
+
 def _notes_section(root: Path) -> list[str]:
     notes_dir = root / ".notes"
     if not notes_dir.is_dir():
         return []
-    entries: list[str] = []
+    dir_entries: list[str] = []
+    file_entries: list[str] = []
     for child in sorted(notes_dir.iterdir(), key=lambda p: p.name.lower()):
-        if child.name.startswith(".") or child.name == "archive":
+        if child.name.startswith(".") or child.name in ("archive", "TODO.md"):
             continue
         if child.is_dir():
-            files = sorted(f.name for f in child.iterdir() if f.is_file())
-            suffix = f" ({', '.join(files)})" if files else " (empty)"
-            entries.append(f"- `.notes/{child.name}/`{suffix}")
+            files = sorted(
+                f.name
+                for f in child.iterdir()
+                if f.is_file() and not f.name.startswith(".")
+            )
+            subdirs = sorted(
+                f"{d.name}/"
+                for d in child.iterdir()
+                if d.is_dir() and not d.name.startswith(".")
+            )
+            items = [*files, *subdirs]
+            suffix = f" ({', '.join(items)})" if items else " (empty)"
+            dir_entries.append(f"- `.notes/{child.name}/`{suffix}")
         elif child.is_file():
-            entries.append(f"- `.notes/{child.name}`")
+            file_entries.append(f"- `.notes/{child.name}`")
+    entries = [*dir_entries, *file_entries]
     if not entries:
         return []
-    return ["### Local Ticket Notes (`.notes/`)", *entries[:10]]
+    shown = entries[:10]
+    if len(entries) > 10:
+        shown.append(f"- ... (+{len(entries) - 10} more)")
+    return ["### Local Ticket Notes (`.notes/`)", *shown]
 
 
 def _docs_index_section(root: Path) -> list[str]:
@@ -140,6 +171,7 @@ def build_brief(repo_root: Path) -> str:
     blocks: list[list[str]] = [
         ["# Profilarr Deterministic Session Brief"],
         _git_section(root),
+        _todo_section(root),
         _notes_section(root),
         _docs_index_section(root),
     ]

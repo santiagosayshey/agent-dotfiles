@@ -36,7 +36,7 @@
   - Reviewing `git diff develop...HEAD` against the plan, `docs/`, and `.greptile/rules.md` -> **Reviewer**.
 - **Subagent model cap:** Cap all subagents at `High` (for example `Gemini Neon (High)`). Never let subagents inherit `XHigh` unless the user explicitly asks.
 - **Leaf safety:** Define write/review subagents with `EnableSubagentTools: false` so subagents cannot spawn nested trees.
-- **Return contract:** Subagents write full investigations, plans, and reviews to `.notes/<slug>/` (gitignored) and return concise digests (`<= 35` lines) to main.
+- **Return contract:** Subagents write triage/investigation, implementation, and review notes to `.notes/<slug>/` (gitignored; main writes `plan.md`) and return concise digests (`<= 35` lines) to main.
 
 ## Repository Overview
 
@@ -70,9 +70,11 @@ Useful commands: `pnpm install`, `pnpm dev`, `pnpm format`, `pnpm lint`, `pnpm c
 ## Session Hygiene & Skills
 
 - `AGENTS.md`, `CLAUDE.md`, and `.agents/` are synced from `~/code/agent-dotfiles`. Do not edit them only in this workspace; edit in `~/code/agent-dotfiles`, commit and push, then run `python3 ~/code/agent-dotfiles/apply.py`.
-- `.agents/hooks/session_start.py` automatically injects git state, active `.notes/` entries, and the `docs/` index. On `session start`, confirm you are caught up and ask what we are working on without eagerly reading `docs/`.
+- `.agents/hooks/session_start.py` automatically injects git state, `.notes/TODO.md`, active `.notes/` folders, and the `docs/` index. On `session start`, confirm you are caught up and ask what we are working on without eagerly reading `docs/`.
+- **`.notes/` hygiene:** Keep top-level `.notes/TODO.md` for one-off reminders and active release checklists. Delete finished one-off ticket folders and closed/declined triage folders when done; keep a folder only by exception for long-lived trackers or risky migrations.
 - `.agents/hooks/compaction_alert.py` fires one-shot context warnings at `200k` and `300k` tokens (no hard stop) and flags `>= 35k` un-delegated main-turn spikes. Do not estimate or mention token counts unless the hook fired on this turn.
 - Load skills on demand:
+  - `triage:` -> `triage`
   - `ticket start`, investigation, implementation, or code review -> `profilarr-workflow`
   - `ticket complete` -> `ticket-complete`
   - `cut release vX.Y.Z` -> `release-cut`

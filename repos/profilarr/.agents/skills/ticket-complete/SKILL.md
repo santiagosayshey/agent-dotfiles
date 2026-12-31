@@ -36,5 +36,5 @@ Follow these steps in order when finishing the current branch:
    - Adding a companion `profilarr.com` PR link to the PR body also triggers Potty automatically; comment `@potty review` only when re-running without a new push (for example after updating a companion `profilarr.com` PR) or on contributor PRs.
 8. **After merge:**
    - When the user says the PR is merged, assign the PR to the active release milestone (for example `v2.4.0`, asking if unclear) and ensure it is in the `Testing` column on GitHub Project #3 (`Profilarr Roadmap`, owner `Dictionarry-Hub`), skipping Dependabot PRs.
-   - If it changes behavior users should know about, add a bullet under `### Upgrade notes` in `.release-notes.md`. If it has off-repo release-day tasks (companion `profilarr.com` PRs or soak checks), add a checkbox to `.notes/release-vX.Y.Z.md`.
-   - Ask whether to remove `.notes/<slug>/` for the completed ticket.
+   - If it changes behavior users should know about, add a bullet under `### Upgrade notes` in `.release-notes.md`. If it has off-repo release-day tasks (companion `profilarr.com` PRs or soak checks), add a checkbox under the active `Release vX.Y.Z` heading in `.notes/TODO.md` (using `.notes/release-vX.Y.Z.md` only if a standalone file exists).
+   - Remove `.notes/<slug>/` by default once merged for finished one-off tickets (keeping it only if flagged as a long-lived tracker or large/risky migration).

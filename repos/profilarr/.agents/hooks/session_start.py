@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SessionStart hook: inject deterministic Profilarr git state, release target, and docs index."""
+"""SessionStart hook: inject deterministic Profilarr git state, .notes/ status, and docs index."""
 
 from __future__ import annotations
 
@@ -42,8 +42,8 @@ def main() -> None:
         "Deterministic Profilarr session brief loaded via SessionStart hook. "
         "Keep main context strictly Orchestrator-only: use the docs index below to route "
         "Investigator subagents instead of eagerly reading docs/ or src/ in main. "
-        "Load profilarr-workflow on ticket start, ticket-complete when finishing a branch, "
-        "and release-cut when cutting a release.\n\n"
+        "Load triage on triage:, profilarr-workflow on ticket start, "
+        "ticket-complete when finishing a branch, and release-cut when cutting a release.\n\n"
         + brief
     )
 
