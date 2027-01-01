@@ -25,6 +25,7 @@ curl -sf http://localhost:8080/upstreams
 ## 2. Using the Sandbox
 
 - **Key-free TMDb & Plex queries:** Query `http://localhost:8080/tmdb/3/...` and `http://localhost:8080/plex/...` instead of touching API keys or tokens (`GET /upstreams` lists allowed routes).
+- **Pull lossless FLAC tracks from Plex Music:** Look up the Music section key from `GET /plex/library/sections`, query `GET /plex/library/sections/<music-id>/all?type=10&title=...` to read `Part.key`, and fetch `GET /plex<Part.key>?download=1` (`?download=1` is required or Plex returns `503`).
 - **Kometa decisions (`docs/sandbox.md`):** Encode candidate assets with `scripts/kometa/encode-asset` (or `encode-theme`) *before* uploading so Sam judges the exact file that would be committed:
   - Multiple candidates -> `choose` (attach current `apps/kometa/config/assets/...` file for context).
   - Single replacement -> `compare` (`current` vs `new`).

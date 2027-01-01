@@ -19,5 +19,6 @@ Read `docs/kometa.md` (and load the `sandbox` skill for `http://localhost:8080` 
 
 ## Asset & Validator Requirements (`docs/kometa.md`)
 
+- When a track is already in the Plex Music library, pull the lossless FLAC via the `sandbox` Plex proxy instead of downloading from YouTube or scanning local folders.
 - Use existing `scripts/kometa/` helpers (`compose-title`, `compose-collection`, `encode-asset`, `encode-theme`) so output format, dimensions, loudness normalization, ID3 tags, and YAML comments match Woodpecker `validate` rules.
 - Keep images `<= 3 MB` and encoded themes `<= 10 MB` with required `# track, source` comments (no remote `url_poster` / `url_background` in tracked Kometa YAML).
