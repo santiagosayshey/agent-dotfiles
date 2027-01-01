@@ -28,8 +28,8 @@ Main session is strictly **Orchestrator-only**: it handles user alignment, trade
 |---|---|---|---|
 | **Orchestrator** | Main session | User alignment, plan discussion, writing `.notes/<slug>/plan.md`, dispatching leaf subagents, human gates | Reading `src/`/`tests/`/`docs/` bodies directly, editing app code, running local test/lint suites |
 | **Investigator** | Defined `profilarr-investigator` (`EnableWriteTools: true`, `EnableSubagentTools: false`) | Reading `docs/`, `src/`, `tests/`; read-only `gh` (`gh issue view`, `gh pr view`, `gh issue list`, `gh pr list`); writing **only** `.notes/<slug>/investigation.md` (or `.notes/<slug>/triage.md` when run from `triage`) | Editing any file outside `.notes/<slug>/`, creating branches/commits, pushing, running tests/builds |
-| **Implementer** | Defined `profilarr-implementer` (`EnableWriteTools: true`, `EnableSubagentTools: false`) | Creating working branch off `develop`, editing scoped files, making checkpoint commits freely on that branch, writing `.notes/<slug>/implementation.md`, running targeted verification once ready to present | Committing on `develop`/`main`, running `git push`, running `gh` mutations, adding `Co-Authored-By` trailers, running tests repeatedly mid-edit, adding/upgrading deps without approval |
-| **Reviewer** | Defined `profilarr-reviewer` (`EnableWriteTools: true`, `EnableSubagentTools: false`) | Reading `git diff develop...HEAD`, `git log`, `docs/`, `.greptile/rules.md`, `.notes/<slug>/{triage,investigation,plan,implementation}.md`; writing **only** `.notes/<slug>/review.md` | Editing source/docs/test files, creating commits, pushing, running test/build suites |
+| **Implementer** | Defined `profilarr-implementer` (`EnableWriteTools: true`, `EnableSubagentTools: false`) | Creating working branch off `develop`, editing only files listed in `plan.md`, writing `.notes/<slug>/implementation.md`, running targeted verification once ready to present | Running `git commit` without explicit user instruction, committing on `develop`/`main`, running `git push`, running `gh` mutations, adding `Co-Authored-By` trailers, creating unlisted files, running tests repeatedly mid-edit, adding/upgrading deps without approval |
+| **Reviewer** | Defined `profilarr-reviewer` (`EnableWriteTools: true`, `EnableSubagentTools: false`) | Reading `git diff develop`, `git status -sb`, `git log`, `docs/`, `.greptile/rules.md`, `.notes/<slug>/{plan,implementation}.md`; writing **only** `.notes/<slug>/review.md` | Editing source/docs/test files, creating commits, pushing, running test/build suites |
 
 ## Ticket Lifecycle
 
@@ -40,19 +40,19 @@ Main session is strictly **Orchestrator-only**: it handles user alignment, trade
 4. Investigator writes the full investigation to `.notes/<slug>/investigation.md` and returns a `<= 35`-line digest.
 5. Present the concise findings and soft options to the user and wait. Do not propose a formal plan or start editing until asked.
 
-### Stage 2: Discussion & Plan (Main + User)
-1. Discuss tradeoffs, architecture, edge cases, and doc rules with the user.
-2. When the user asks for a plan (or enters plan mode), present the concise plan using the `AGENTS.md` format (Goal, Context, Plan, Risks, branch strategy, validation approach).
-3. Once approved, write the locked plan to `.notes/<slug>/plan.md` so the Implementer and Reviewer read the exact contract from disk.
+### Stage 2: Discussion & Audit Card (Main + User)
+1. Discuss tradeoffs, architecture, edge cases, and governing `docs/` rules with the user first. Settle all open questions before proposing edits.
+2. Before any code edit (formal tickets and quick/prototype checks, except literal single-spot typo/value fixes), present one plain-English audit card in chat (`Outcome`, 2-5 short `Changing` bullets, 1-line `Not doing`; split into sequential small cards one message at a time if more than 5 bullets are needed) and wait for approval. No file paths, internal symbols, branch names, test commands, or Risks essays in chat.
+3. Only after the user approves the audit card, write the technical contract to `.notes/<slug>/plan.md` mapping the approved bullets 1:1 to exact allowed files, existing fixtures/components to reuse, non-goals, branch name, and targeted verification commands.
 
 ### Stage 3: Implementation -> Implementer
-1. Dispatch `profilarr-implementer` passing file paths to whichever intake note exists (`.notes/<slug>/triage.md` and/or `.notes/<slug>/investigation.md`) plus `.notes/<slug>/plan.md` (do not paste walls of text into the prompt).
-2. Implementer creates the working branch off `develop` (if not already on it), executes the plan, commits checkpoints freely on that branch, runs only the relevant verification checks once implementation is complete, and writes concise handoff notes to `.notes/<slug>/implementation.md`.
+1. Dispatch `profilarr-implementer` passing **only** `.notes/<slug>/plan.md` (never pass raw `triage.md` or `investigation.md` to the Implementer, and do not paste walls of text into the prompt).
+2. Implementer creates the working branch off `develop` (if not already on it), executes `plan.md` strictly within the listed files and minimalism ceilings, leaves edits uncommitted unless the user explicitly asked to commit, runs `git status -sb` + `git diff --stat` to prune any unapproved hunk, runs only the verification checks listed in `plan.md` once complete, and writes concise handoff notes to `.notes/<slug>/implementation.md`.
 3. Implementer returns a compact status digest (`<= 25` lines).
 
 ### Stage 4: Code Review -> Reviewer
-1. Dispatch `profilarr-reviewer` to audit `git diff develop...HEAD` against `.notes/<slug>/plan.md`, whichever intake note exists (`triage.md` and/or `investigation.md`), `.notes/<slug>/implementation.md`, relevant `docs/`, and `.greptile/rules.md`.
-2. Reviewer writes full P0/P1/P2 findings with exact `file:line` references to `.notes/<slug>/review.md` and returns a compact verdict + findings digest (`<= 35` lines).
+1. Dispatch `profilarr-reviewer` to audit `git diff develop` and `git status -sb` (covering uncommitted working-tree changes alongside any user-requested commits) against `.notes/<slug>/plan.md` only (not raw `triage.md` or `investigation.md`), `.notes/<slug>/implementation.md`, relevant `docs/`, and `.greptile/rules.md`.
+2. Reviewer flags any unapproved file, UI element, fixture, abstraction, or defensive guard for deletion (and does not suggest speculative P2 edge-case additions outside `plan.md`), writes P0/P1/P2 findings with exact `file:line` references to `.notes/<slug>/review.md`, and returns a compact verdict + findings digest (`<= 35` lines).
 3. Present findings to the user. Only dispatch Implementer for fixes the user approves.
 
 ### Stage 5: Finish -> `ticket-complete`
@@ -106,22 +106,22 @@ Role: Ticket Implementer - <slug>
 Goal:
 Implement the approved plan on branch `<branch-name>` off `develop`.
 
-Inputs on Disk (read before editing):
-- `.notes/<slug>/triage.md` and/or `.notes/<slug>/investigation.md` (list whichever exists)
+Inputs on Disk (read ONLY this file before editing; do NOT read `triage.md` or `investigation.md`):
 - `.notes/<slug>/plan.md`
 
 Rules & Boundaries:
-- Create/checkout `<branch-name>` off `develop` before editing. NEVER commit on `develop` or `main`.
-- You may make checkpoint commits freely on `<branch-name>` in any order to track or revert your work. Do NOT add `Co-Authored-By` or AI trailers.
-- NEVER run `git push`, `gh pr create`, or any mutating GitHub command.
+- Create/checkout `<branch-name>` off `develop` before editing.
+- Commits happen ONLY when the user explicitly asks to commit and this prompt instructs you to run `git commit`; otherwise leave edits uncommitted on `<branch-name>`. NEVER commit on `develop` or `main`, NEVER run `git push`, `gh pr create`, or any mutating GitHub command, and NEVER add `Co-Authored-By` or AI trailers.
+- Minimalism ceilings: touch ONLY files explicitly listed in `plan.md` (never create unlisted files). Reuse existing fixtures, data, helpers, and components. Do NOT add unrequested UI chrome (reset buttons, status counters), extra sample datasets, adjacent control wiring, speculative defensive guards, or unrequested tests. Abort immediately on red-flag rationalizations ("to make it easier to test", "while I'm in this file", "just in case").
 - Follow Profilarr conventions: Svelte 5 without runes, `#stores/page.ts`, `#` imports with real extensions (no `../`), no `any`, `#ui/*` wrappers, OpenAPI-first + `pnpm generate:api-types` for `/api/v1/*`, new migrations only (never edit applied migrations), no em dashes in docs/comments/strings.
-- TDD & Local Testing Policy: where tests apply, follow TDD first (write the tests first, run the targeted test file once to confirm Red, implement the full planned change, then run the verification checks listed in `plan.md` once ready to present). Do NOT run lint, typecheck, build, or full test suites repeatedly after small edits.
+- Hybrid TDD & Local Testing Policy: follow TDD first for backend, domain, sync, PCD, parser, and shared utility logic (write tests first, run targeted test once to confirm Red, implement, then run verification checks listed in `plan.md` once ready to present). For pure UI/layout tweaks or prototypes, do not add test scaffolding unless requested in `plan.md`. Do NOT run lint, typecheck, build, or full test suites repeatedly after small edits.
+- Pre-return diff prune: run `git status -sb` and `git diff --stat` and revert any hunk whose removal does not break an explicit bullet in `plan.md`.
 - Stay strictly scoped to `plan.md`. Note any unrelated issues found instead of fixing them.
 - Before returning, write concise handoff notes for the Reviewer to `.notes/<slug>/implementation.md` covering: deviations from `plan.md`, key implementation decisions, verification checks run and results, and any unrelated findings.
 
 Return Digest (<= 25 lines):
 - File path: `.notes/<slug>/implementation.md`
-- Branch name and `git log --oneline develop..HEAD`
+- Branch name and `git status -sb`
 - Files modified/created
 - Verification checks run and results (or "none per plan")
 - Any deviations, edge cases, or unrelated findings
@@ -132,11 +132,10 @@ Return Digest (<= 25 lines):
 Role: Code Reviewer - <slug>
 
 Goal:
-Perform an independent audit of `git diff develop...HEAD` against `.notes/<slug>/plan.md`, `.notes/<slug>/implementation.md`, relevant `docs/`, and `.greptile/rules.md`. Write the full review to `.notes/<slug>/review.md`.
+Perform an independent audit of `git diff develop` and `git status -sb` against `.notes/<slug>/plan.md`, `.notes/<slug>/implementation.md`, relevant `docs/`, and `.greptile/rules.md`. Write the full review to `.notes/<slug>/review.md`.
 
-Inputs on Disk:
+Inputs on Disk (audit against `plan.md` only; do NOT read `triage.md` or `investigation.md`):
 - `.notes/<slug>/plan.md`
-- `.notes/<slug>/triage.md` and/or `.notes/<slug>/investigation.md` (list whichever exists)
 - `.notes/<slug>/implementation.md`
 - `.greptile/rules.md`
 - Relevant docs: <list>
@@ -146,8 +145,8 @@ Boundaries:
 - Do NOT edit app code, do NOT commit or push, do NOT run test or build suites.
 
 Audit Checklist:
-- Correctness, edge cases, data loss, upgrade/migration safety, security flaws, secret stripping.
-- Plan completeness and scope discipline (no unrequested changes or missed requirements).
+- Correctness, edge cases within approved scope, data loss, upgrade/migration safety, security flaws, secret stripping.
+- Plan completeness and bloat check: flag any unapproved file, UI element, fixture, abstraction, or defensive guard for deletion; do NOT suggest speculative P2 edge-case additions outside `plan.md`.
 - Repo invariants (`.greptile/rules.md`): migrations, Svelte 5 no runes, `#stores/page.ts`, `#` imports, no `any`, `#ui/*`, `/api/v1/*` OpenAPI artifacts, in-repo `docs/` accuracy (no history/measurements), no em dashes.
 - Classify findings as P0/P1 (blocking) or P2 (non-blocking) with exact `file:line`.
 

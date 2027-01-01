@@ -42,7 +42,7 @@ PNPM_DEP_MUTATION_RE = re.compile(
 SAFE_LOCAL_GIT_RE = re.compile(
     r"^\s*git\s+(-C\s+\S+\s+)?("
     r"status|diff|log|show|rev-parse|merge-base|fetch|"
-    r"add|commit|switch|checkout\s+-b\s+\S+|checkout\s+(?!.*\s--\s)(?!--\s)[A-Za-z0-9._/-]+|"
+    r"add|switch|checkout\s+-b\s+\S+|checkout\s+(?!.*\s--\s)(?!--\s)[A-Za-z0-9._/-]+|"
     r"branch(?!\s+-D\b)"
     r")(\s|$)"
 )
@@ -119,7 +119,7 @@ def main() -> int:
         )
         return 0
 
-    # 4. Never commit directly on develop or main.
+    # 4. Never commit directly on develop or main; otherwise require explicit user approval.
     if GIT_COMMIT_RE.search(cmd):
         branch = _current_branch(cwd)
         if branch in PROTECTED_BRANCHES:
@@ -128,6 +128,11 @@ def main() -> int:
                 f"Blocked commit on protected branch `{branch}`. Create a feature/fix/chore branch off `develop` first.",
             )
             return 0
+        _emit(
+            "force_ask",
+            "Commits only happen when you explicitly ask to commit.",
+        )
+        return 0
 
     # 5. Always require explicit user approval before pushing or mutating GitHub state.
     if GIT_PUSH_RE.search(cmd):

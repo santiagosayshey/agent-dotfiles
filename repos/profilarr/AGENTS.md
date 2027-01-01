@@ -15,25 +15,23 @@
 ## Collaboration Model
 
 - When the user describes an issue or ticket, treat it as context, not a request to plan or edit. Investigate (via subagent when `ticket start` or research is needed), ask clarifying questions if intent is unclear, and wait.
-- Plan in plan mode or when explicitly asked. Present plans in this format:
-  - **Goal:** one sentence describing the intended outcome.
-  - **Context:** only the relevant docs and code facts discovered.
-  - **Plan:** numbered concrete steps.
-  - **Risks:** edge cases, migrations, API changes, UI states, or compatibility concerns.
-  - Always include a **branch strategy** (base, working branch, PR target) and **validation approach**.
-- Keep plans short. Quote the relevant rule from `docs/` before proposing changes; if no doc covers it, ask before assuming.
-- Trivial changes do not need plan mode: confirm intent in one line, then execute.
-- Ask before broad, risky, architectural, migration, dependency, or API-contract changes.
-- Keep work scoped to the ticket. Mention unrelated findings instead of fixing them silently.
+- Settle design, scope, and risk tradeoffs in chat before proposing edits; quote relevant rules from `docs/` before proposing changes (if no doc covers it, ask before assuming). Never bury open questions inside an approval card.
+- Before any code edit (both formal tickets and quick/prototype checks, except literal single-spot typo/value fixes), present one plain-English audit card and wait for approval:
+  - **Outcome:** 1 plain sentence.
+  - **Changing:** 2-5 short plain-English bullets (one short sentence each) stating exactly what will be added or changed and why. No file paths, internal symbols, branch names, test commands, or Risks essays in chat. If a behavior or UI element is not listed here, it cannot be built.
+  - **Not doing:** 1 line naming tempting extras explicitly left out.
+- If a ticket needs more than 5 bullets, split approval across sequential small cards one message at a time.
+- Only after the user approves the audit card does Orchestrator write `.notes/<slug>/plan.md` mapping the approved bullets 1:1 to exact allowed files, existing fixtures/components to reuse, non-goals, branch name, and targeted verification commands.
+- Ask before broad, risky, architectural, migration, dependency, or API-contract changes. Keep work scoped to the ticket; mention unrelated findings instead of fixing them silently.
 
 ## Strict Orchestrator-Only Main Session
 
 - Main session is strictly **Orchestrator-only** to minimize context growth and prevent context rot.
-- **Main owns:** user alignment, tradeoff and architecture discussion, writing `.notes/<slug>/plan.md`, dispatching subagents, and human approval gates (plan, push/PR, release).
+- **Main owns:** user alignment, tradeoff and architecture discussion, writing `.notes/<slug>/plan.md`, dispatching subagents, and human approval gates (audit card, commit, push/PR, release).
 - **Always delegate to subagents (never do directly in main):**
   - Reading full `docs/` files, reading `src/` or `tests/` to investigate bugs or features, and web/issue research -> **Investigator**.
-  - Multi-file or app-code edits, branch creation, checkpoint commits, and end-of-task verification -> **Implementer**.
-  - Reviewing `git diff develop...HEAD` against the plan, `docs/`, and `.greptile/rules.md` -> **Reviewer**.
+  - Multi-file or app-code edits, branch creation, and end-of-task verification -> **Implementer**.
+  - Reviewing `git diff develop` and `git status -sb` against `.notes/<slug>/plan.md`, `docs/`, and `.greptile/rules.md` -> **Reviewer**.
 - **Subagent model cap:** Cap all subagents at `High` (for example `Gemini Neon (High)`). Never let subagents inherit `XHigh` unless the user explicitly asks.
 - **Leaf safety:** Define write/review subagents with `EnableSubagentTools: false` so subagents cannot spawn nested trees.
 - **Return contract:** Subagents write triage/investigation, implementation, and review notes to `.notes/<slug>/` (gitignored; main writes `plan.md`) and return concise digests (`<= 35` lines) to main.
@@ -63,13 +61,14 @@ Useful commands: `pnpm install`, `pnpm dev`, `pnpm format`, `pnpm lint`, `pnpm c
 
 - Nothing is committed directly to `develop`; all changes land via squash-merged PRs targeting `develop`.
 - Branch off `develop` using `feat/`, `fix/`, `hotfix/`, `refactor/`, `chore/`, or `docs/`.
-- **Branch commits:** on a working branch, the Implementer may make checkpoint commits freely in whatever order helps track and revert work. Never push without explicit approval, never commit on `develop`, and never add `Co-Authored-By` or AI attribution trailers.
-- **TDD & Local Testing Policy:** follow TDD first for code changes where tests apply: write the tests first, confirm the new tests fail (Red), implement the full planned change, then run only the relevant verification checks once ready to present (Green). Do not run lint, typecheck, build, or full test suites repeatedly after small edits; PR CI runs the full matrix.
+- **Commits:** commits happen only when the user explicitly asks to commit. Leave edits uncommitted on the working branch until instructed. Never commit on `develop`, never push without explicit approval, and never add `Co-Authored-By` or AI attribution trailers.
+- **Minimalism ceilings:** touch only files listed in `plan.md` (no unlisted new files) and reuse existing fixtures, data, helpers, and components. Do not add unrequested UI chrome (reset buttons, status counters), extra sample datasets, adjacent control wiring, speculative defensive guards, or unrequested tests. Abort on red-flag rationalizations ("to make it easier to test", "while I'm in this file", "just in case"). Before returning, run `git status -sb` and `git diff --stat` and revert any hunk whose removal does not break an explicit `plan.md` bullet.
+- **Hybrid TDD & Local Testing Policy:** follow TDD first for backend, domain, sync, PCD, parser, and shared utility logic (write tests first, confirm Red, implement, then run targeted checks once ready for Green). For pure UI/layout tweaks or prototypes, do not add test scaffolding unless requested in the audit card. Do not run lint, typecheck, build, or full test suites repeatedly after small edits; PR CI runs the full matrix.
 - PR CI builds x86 only; arm64 checks locally require QEMU + `docker buildx build --platform linux/arm64`.
 
 ## Session Hygiene & Skills
 
-- `AGENTS.md`, `CLAUDE.md`, and `.agents/` are synced from `~/code/agent-dotfiles`. Do not edit them only in this workspace; edit in `~/code/agent-dotfiles`, commit and push, then run `python3 ~/code/agent-dotfiles/apply.py`.
+- `AGENTS.md`, `CLAUDE.md`, and `.agents/` are synced from `~/code/agent-dotfiles`. Do not edit them only in this workspace; edit in `~/code/agent-dotfiles`, sync with `python3 ~/code/agent-dotfiles/apply.py`, and only commit/push `agent-dotfiles` when the user asks.
 - `.agents/hooks/session_start.py` automatically injects git state, `.notes/TODO.md`, active `.notes/` folders, and the `docs/` index. On `session start`, confirm you are caught up and ask what we are working on without eagerly reading `docs/`.
 - **`.notes/` hygiene:** Keep top-level `.notes/TODO.md` for one-off reminders and active release checklists. Delete finished one-off ticket folders and closed/declined triage folders when done; keep a folder only by exception for long-lived trackers or risky migrations.
 - `.agents/hooks/compaction_alert.py` fires one-shot context warnings at `200k` and `300k` tokens (no hard stop) and flags `>= 35k` un-delegated main-turn spikes. Do not estimate or mention token counts unless the hook fired on this turn.
