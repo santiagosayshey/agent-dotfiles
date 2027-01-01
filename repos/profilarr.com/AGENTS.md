@@ -31,7 +31,7 @@
   - Broad cold search across `docs/`, `src/`, `tests/`, `tooling/`, and sibling/GitHub repos to locate relevant files -> **Investigator** (returns exact paths, line ranges, and findings).
   - Multi-file implementation, branch creation, checkpoint commits, and targeted lint/test verification -> **Implementer** (absorbs build/test stdout).
   - Independent full-diff invariant audit against the plan and `docs/` on technical PRs -> **Reviewer**.
-- **Subagent model routing:** Explicitly set `Model: "Gemini Helium (XHigh)"` on `Investigator` (fast search/discovery) and `Model: "Gemini Neon (XHigh)"` on `Implementer` and `Reviewer` (`1.00` effort).
+- **Subagent model routing:** Explicitly set `Model: "Gemini Helium (XHigh)"` on `Investigator` (fast search/discovery), `Model: "Gemini Neon (High)"` on `Implementer`, and `Model: "Gemini Neon (XHigh)"` on `Reviewer` (`1.00` effort).
 - **Leaf safety:** Define write/review subagents with `EnableSubagentTools: false` so subagents cannot spawn nested trees.
 - **Return contract:** Subagents write full investigations, plans, and reviews to `.notes/<slug>/` (gitignored) and return concise digests (`<= 35` lines) to main.
 

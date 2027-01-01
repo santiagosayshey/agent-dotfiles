@@ -13,7 +13,7 @@ Main session acts as **Tech Lead** (Signal vs. Noise): it delegates cold repo se
 
 ## Capability & Model Rules
 
-- **Model routing:** Explicitly pass `Model: "Gemini Helium (XHigh)"` on `Investigator` and `Model: "Gemini Neon (XHigh)"` on `Implementer` and `Reviewer`.
+- **Model routing:** Explicitly pass `Model: "Gemini Helium (XHigh)"` on `Investigator`, `Model: "Gemini Neon (High)"` on `Implementer`, and `Model: "Gemini Neon (XHigh)"` on `Reviewer`.
 - **No recursion:** Every worker subagent is a leaf (`EnableSubagentTools: false`). Only the main Orchestrator dispatches subagents.
 - **Notes directory:** Each ticket uses one gitignored folder `.notes/<slug>/`:
   - `investigation.md` (written by Investigator)
@@ -69,7 +69,7 @@ Before first use in a session, define the needed leaf type via `define_subagent`
 - `profilarr-com-implementer`: `EnableWriteTools: true`, `EnableSubagentTools: false`
 - `profilarr-com-reviewer`: `EnableWriteTools: true`, `EnableSubagentTools: false`
 
-Invoke `Investigator` with `Model: "Gemini Helium (XHigh)"`, and `Implementer` / `Reviewer` with `Model: "Gemini Neon (XHigh)"`.
+Invoke `Investigator` with `Model: "Gemini Helium (XHigh)"`, `Implementer` with `Model: "Gemini Neon (High)"`, and `Reviewer` with `Model: "Gemini Neon (XHigh)"`.
 
 ### Template 1: Investigator
 ```text
