@@ -62,18 +62,20 @@ Useful commands: `pnpm install`, `pnpm dev`, `pnpm format`, `pnpm lint`, `pnpm c
 
 ## Workflow, Commits & Local Testing Policy
 
-- Nothing is committed directly to `develop`; all changes land via squash-merged PRs targeting `develop`.
-- Branch off `develop` using `feat/`, `fix/`, `hotfix/`, `refactor/`, `chore/`, or `docs/`.
-- **Branch commits:** on a working branch, the Implementer may make checkpoint commits freely in whatever order helps track and revert work. Never push without explicit approval, never commit on `develop`, and never add `Co-Authored-By` or AI attribution trailers.
+- Branch off `develop` using `feat/`, `fix/`, `hotfix/`, `refactor/`, `chore/`, or `docs/`. Land changes via squash-merged PRs targeting `develop`.
+- On a working branch, the Implementer may make checkpoint commits freely. Never add `Co-Authored-By` or AI attribution trailers.
+- Never commit directly to or force-push `develop` or `main`. Only the user runs `pnpm release`. Use `pnpm release:dry` for review.
+- Require explicit user approval for pushes, GitHub writes, destructive Git operations, and dependency changes. Honor existing approval for the same action. Run elevated commands individually.
+- If no command hook is active, check sensitive commands (commits, the actions above, releases, and elevated commands) from the repo root with `python3 .agents/hooks/guard_commands.py --check 'command'`. Append `--elevated` for elevated commands. Keep secrets out of the check. Exit 0 allows the command subject to these rules and provider permissions, 1 requires approval, and 2 blocks it. See `.agents/hooks/README.md`.
 - **TDD & Local Testing Policy:** follow TDD first for code changes where tests apply: write the tests first, confirm the new tests fail (Red), implement the full planned change, then run only the relevant verification checks once ready to present (Green). Do not run lint, typecheck, build, or full test suites repeatedly after small edits; PR CI runs the full matrix.
 - PR CI builds x86 only; arm64 checks locally require QEMU + `docker buildx build --platform linux/arm64`.
 
 ## Session Hygiene & Skills
 
 - `AGENTS.md`, `CLAUDE.md`, and `.agents/` are synced from `~/code/agent-dotfiles`. Do not edit them only in this workspace; edit in `~/code/agent-dotfiles`, commit and push, then run `python3 ~/code/agent-dotfiles/apply.py`.
-- `.agents/hooks/session_start.py` automatically injects git state, `.notes/TODO.md`, active `.notes/` folders, and the `docs/` index. On `session start`, confirm you are caught up and ask what we are working on without eagerly reading `docs/`.
+- At session start and after compaction, if no fresh brief was injected, run `python3 .agents/scripts/session_brief.py` from the repo root for git state, TODOs, active notes, and the docs index. On an explicit `session start`, confirm you are caught up and ask what we are working on without eagerly reading `docs/`.
 - **`.notes/` hygiene:** Keep top-level `.notes/TODO.md` for one-off reminders and active release checklists. Delete finished one-off ticket folders and closed/declined triage folders when done; keep a folder only by exception for long-lived trackers or risky migrations.
-- `.agents/hooks/compaction_alert.py` fires one-shot context warnings at `200k` and `300k` tokens (no hard stop) and flags `>= 35k` un-delegated main-turn spikes. Do not estimate or mention token counts unless the hook fired on this turn.
+- Where measured usage is available, the context hook warns once at 200k and 300k tokens and flags main turns adding at least 35k tokens without delegation. Keep working. Never estimate token counts or mention them unless the hook warned on this turn.
 - Load skills on demand:
   - `triage:` -> `triage`
   - `ticket start`, investigation, implementation, or code review -> `profilarr-workflow`

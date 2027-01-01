@@ -1,5 +1,14 @@
 #!/usr/bin/env python3
-"""PreInvocation hook: 200k/300k context warnings (no hard stop), un-delegated spike check, and compaction re-hydration."""
+"""Context warnings and session rehydration. Defaults to legacy PreInvocation JSON.
+
+With --portable, read one JSON object on stdin. Require nonblank session_id and
+state_dir strings. Use cwd for the repository root (default process directory).
+Optional nonnegative integer metrics are context_tokens, cumulative checkpoints,
+turn (1-based), and turn_delta (token growth). A spike check also needs an
+explicit boolean delegated for that turn. Missing or invalid metrics skip the
+corresponding checks. Store per-session state in state_dir/.compaction_alert_state.json.
+Write {"messages": [...]} with system instructions, empty if silent or input is invalid.
+"""
 
 from __future__ import annotations
 
@@ -15,7 +24,7 @@ if str(SCRIPTS_DIR) not in sys.path:
 WARN_200K = 200_000
 WARN_300K = 300_000
 
-# Flag single-turn context growth >= 35k tokens when main did not delegate via invoke_subagent.
+# Flag single-turn context growth >= 35k tokens when main did not delegate.
 SPIKE_TOKEN_LIMIT = 35_000
 
 
@@ -104,36 +113,16 @@ def _emit_steps(steps: list[tuple[str, str]]) -> None:
     )
 
 
-def main() -> None:
-    try:
-        payload = json.load(sys.stdin)
-    except Exception:
-        print("{}")
-        return
-
-    if not isinstance(payload, dict) or payload.get("invocationNum", 0) != 0:
-        print("{}")
-        return
-
-    transcript_raw = payload.get("transcriptPath")
-    conv_id = payload.get("conversationId") or "unknown"
-    artifact_dir = payload.get("artifactDirectoryPath")
-    if not transcript_raw or not artifact_dir:
-        print("{}")
-        return
-
-    transcript_path = Path(transcript_raw)
-    if not transcript_path.exists():
-        print("{}")
-        return
-
-    try:
-        checkpoints, ctx_tokens, last_turn, last_delta, last_delegated = _inspect_transcript(transcript_path)
-    except Exception:
-        print("{}")
-        return
-
-    state_path = Path(artifact_dir) / "scratch" / ".compaction_alert_state.json"
+def _alerts(
+    root: Path,
+    state_path: Path,
+    conv_id: str,
+    checkpoints: int | None,
+    ctx_tokens: int | None,
+    last_turn: int | None,
+    last_delta: int | None,
+    last_delegated: bool | None,
+) -> list[tuple[str, str]]:
     state: dict[str, dict[str, int]] = {}
     if state_path.exists():
         try:
@@ -154,8 +143,15 @@ def main() -> None:
     warn_tier = entry["warn_tier"]
     last_spike_turn = entry["last_spike_turn"]
 
-    def _save_state(cp: int, tier: int, spike_turn: int) -> None:
-        state[conv_id] = {"checkpoints": cp, "warn_tier": tier, "last_spike_turn": spike_turn}
+    if checkpoints is None:
+        checkpoints = last_checkpoints
+
+    def _save_state(tier: int) -> None:
+        state[conv_id] = {
+            "checkpoints": checkpoints,
+            "warn_tier": tier,
+            "last_spike_turn": last_turn or last_spike_turn,
+        }
         try:
             state_path.parent.mkdir(parents=True, exist_ok=True)
             state_path.write_text(json.dumps(state), encoding="utf-8")
@@ -164,12 +160,12 @@ def main() -> None:
 
     # 1. Post-compaction re-hydration.
     if checkpoints > last_checkpoints:
-        _save_state(checkpoints, 0, last_turn)
+        _save_state(0)
         brief = ""
         try:
             from session_brief import build_brief
 
-            brief = "\n\n" + build_brief(_resolve_repo_root(payload))
+            brief = "\n\n" + build_brief(root)
         except Exception:
             brief = ""
 
@@ -183,14 +179,13 @@ def main() -> None:
             f"**[COMPACTED #{checkpoints}]** Re-injected Profilarr session brief. "
             "Consider starting a fresh session at the next clean boundary."
         )
-        _emit_steps([(policy_note + brief, user_md)])
-        return
+        return [(policy_note + brief, user_md)]
 
     steps: list[tuple[str, str]] = []
 
     # 2. 300k warning (one-shot, no hard stop).
-    if ctx_tokens >= WARN_300K and warn_tier < 2:
-        _save_state(checkpoints, 2, last_turn)
+    if ctx_tokens is not None and ctx_tokens >= WARN_300K and warn_tier < 2:
+        _save_state(2)
         k_tok = ctx_tokens // 1000
         steps.append(
             (
@@ -202,8 +197,8 @@ def main() -> None:
         )
 
     # 3. 200k warning (one-shot, no hard stop).
-    elif ctx_tokens >= WARN_200K and warn_tier < 1:
-        _save_state(checkpoints, 1, last_turn)
+    elif ctx_tokens is not None and ctx_tokens >= WARN_200K and warn_tier < 1:
+        _save_state(1)
         k_tok = ctx_tokens // 1000
         steps.append(
             (
@@ -215,20 +210,81 @@ def main() -> None:
         )
 
     # 4. Single-turn un-delegated context-spike check (strict Orchestrator-only enforcement).
-    elif last_turn > 0 and last_turn > last_spike_turn and not last_delegated and last_delta >= SPIKE_TOKEN_LIMIT:
-        _save_state(checkpoints, warn_tier, last_turn)
+    elif (
+        last_turn is not None and last_turn > last_spike_turn
+        and last_delegated is False
+        and last_delta is not None and last_delta >= SPIKE_TOKEN_LIMIT
+    ):
+        _save_state(warn_tier)
         k_delta = last_delta // 1000
         steps.append(
             (
-                f"DELEGATION CHECK: The previous main-session turn added ~{k_delta}k tokens without calling "
-                "`invoke_subagent`. Keep main strictly Orchestrator-only per AGENTS.md and `profilarr-workflow`: "
+                f"DELEGATION CHECK: The previous main-session turn added ~{k_delta}k tokens without delegating. "
+                "Keep main strictly Orchestrator-only per AGENTS.md and `profilarr-workflow`: "
                 "delegate doc/code investigations, implementations, and code reviews to subagents.",
                 f"**[CONTEXT SPIKE +{k_delta}k]** Main grew by ~{k_delta}k without delegating; "
                 "route heavy reads/edits/reviews through `profilarr-workflow` subagents.",
             )
         )
 
-    _emit_steps(steps)
+    return steps
+
+
+def _portable(payload: dict) -> list[tuple[str, str]]:
+    session_id = payload.get("session_id")
+    state_dir = payload.get("state_dir")
+    if not all(isinstance(v, str) and v.strip() for v in (session_id, state_dir)):
+        return []
+
+    def metric(key: str) -> int | None:
+        value = payload.get(key)
+        return value if type(value) is int and value >= 0 else None
+
+    return _alerts(
+        _resolve_repo_root(payload),
+        Path(state_dir) / ".compaction_alert_state.json",
+        session_id,
+        metric("checkpoints"),
+        metric("context_tokens"),
+        metric("turn"),
+        metric("turn_delta"),
+        payload.get("delegated"),
+    )
+
+
+def _legacy(payload: dict) -> list[tuple[str, str]]:
+    transcript = payload.get("transcriptPath")
+    artifact_dir = payload.get("artifactDirectoryPath")
+    if payload.get("invocationNum", 0) != 0 or not transcript or not artifact_dir:
+        return []
+
+    try:
+        metrics = _inspect_transcript(Path(transcript))
+    except Exception:
+        return []
+
+    return _alerts(
+        _resolve_repo_root(payload),
+        Path(artifact_dir) / "scratch" / ".compaction_alert_state.json",
+        payload.get("conversationId") or "unknown",
+        *metrics,
+    )
+
+
+def main() -> None:
+    portable = "--portable" in sys.argv[1:]
+    try:
+        payload = json.load(sys.stdin)
+    except ValueError:
+        payload = None
+
+    steps = []
+    if isinstance(payload, dict):
+        steps = _portable(payload) if portable else _legacy(payload)
+    if portable:
+        print(json.dumps({"messages": [message for message, _ in steps]}))
+    else:
+        _emit_steps(steps)
 
 
 if __name__ == "__main__":
