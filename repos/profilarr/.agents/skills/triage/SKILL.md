@@ -18,9 +18,9 @@ Evaluate an inbound issue, PR, or idea in read-only mode so the user can have an
 ## Workflow (Orchestrator-Only)
 
 1. Pick a short, descriptive slug for `.notes/<slug>/` (for example `issue-1091-xyz` or `security-advisories`).
-2. Select 1-4 likely relevant docs from the session’s docs index (or list doc filenames if missing). Include `docs/ARCHITECTURE.md` if secondary subsystems appear.
-3. Follow the delegation and effort rules in `AGENTS.md`. Dispatch an Investigator using the brief below via a native subagent or separate worker session. If unavailable, pause and offer the brief for a separate session.
-4. The Investigator reads code/docs/git, runs read-only `gh` commands (issues, PRs, search), writes `.notes/<slug>/triage.md`, and returns a `<= 35`-line digest.
+2. Select 1-4 likely relevant docs from the `SessionStart` docs index (plus `docs/ARCHITECTURE.md` as fallback if secondary subsystems appear).
+3. If `profilarr-investigator` is not yet defined in this session, define it as a leaf subagent (`EnableWriteTools: true`, `EnableSubagentTools: false`).
+4. Dispatch `profilarr-investigator` with `Model: "Gemini Neon (High)"` using the brief template below. It reads code/docs/git and runs read-only `gh` commands (issues, PRs, search), writes `.notes/<slug>/triage.md`, and returns a `<= 35`-line digest.
 5. Translate the digest into a plain, high-level peer discussion and wait.
    - Do NOT propose a formal plan or start edits until the user asks.
    - Never draft GitHub replies unless the user explicitly asks.
@@ -39,13 +39,12 @@ Goal:
 Triage <issue / PR / pasted request summary> for Profilarr and write a concise triage report to `.notes/<slug>/triage.md`.
 
 Starting Docs (read first, and check `docs/ARCHITECTURE.md` if secondary subsystems appear):
-- <list 1-4 docs from the docs index>
+- <list 1-4 docs from SessionStart index>
 
 Boundaries:
-- Work directly within this role. Do not delegate or launch other workers.
 - Strictly read-only on repo files and git history. Write ONLY `.notes/<slug>/triage.md`.
 - Do NOT edit source/docs/test files, do NOT create branches/commits, do NOT run test suites.
-- Read-only `gh` commands are allowed (`gh issue view`, `gh pr view`, `gh issue list --search`, `gh pr list --search`). Run each command separately when requesting elevated permissions.
+- Read-only `gh` commands are allowed (`gh issue view`, `gh pr view`, `gh issue list --search`, `gh pr list --search`); never chain commands when BypassSandbox=True.
 - Do NOT use em dashes in `.notes/<slug>/triage.md`.
 
 Report Structure (`.notes/<slug>/triage.md`):

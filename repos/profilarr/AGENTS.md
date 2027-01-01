@@ -14,7 +14,7 @@
 
 ## Collaboration Model
 
-- When the user describes an issue or ticket, treat it as context, not a request to plan or edit. Investigate (via an Investigator when `ticket start` or research is needed), ask clarifying questions if intent is unclear, and wait.
+- When the user describes an issue or ticket, treat it as context, not a request to plan or edit. Investigate (via subagent when `ticket start` or research is needed), ask clarifying questions if intent is unclear, and wait.
 - Plan in plan mode or when explicitly asked. Present plans in this format:
   - **Goal:** one sentence describing the intended outcome.
   - **Context:** only the relevant docs and code facts discovered.
@@ -29,15 +29,14 @@
 ## Strict Orchestrator-Only Main Session
 
 - Main session is strictly **Orchestrator-only** to minimize context growth and prevent context rot.
-- **Main owns:** user alignment, tradeoff and architecture discussion, writing `.notes/<slug>/plan.md`, dispatching workers, and human approval gates (plan, push/PR, release).
-- **Always delegate to workers (never do directly in main):**
+- **Main owns:** user alignment, tradeoff and architecture discussion, writing `.notes/<slug>/plan.md`, dispatching subagents, and human approval gates (plan, push/PR, release).
+- **Always delegate to subagents (never do directly in main):**
   - Reading full `docs/` files, reading `src/` or `tests/` to investigate bugs or features, and web/issue research -> **Investigator**.
   - Multi-file or app-code edits, branch creation, checkpoint commits, and end-of-task verification -> **Implementer**.
-  - Reviewing `git diff develop...HEAD` against the plan, `docs/`, and `.greptile/rules.md` -> **Reviewer** in a fresh session independent of the Implementer.
-- **Dispatch:** Use native subagents or separate worker sessions. Assign each role in its brief. If delegation is unavailable, pause and offer a brief for a separate session. Never take over delegated work in main.
-- **Effort:** Cap workers at High or its equivalent unless the user explicitly asks for more. Use the default when tiers are unavailable.
-- **No nested delegation:** Only main dispatches workers. Disable delegation for workers where supported and explicitly forbid it in every brief.
-- **Return contract:** Workers write triage/investigation, implementation, and review notes to `.notes/<slug>/` (gitignored; main writes `plan.md`) and return concise digests (`<= 35` lines) to main.
+  - Reviewing `git diff develop...HEAD` against the plan, `docs/`, and `.greptile/rules.md` -> **Reviewer**.
+- **Subagent model cap:** Cap all subagents at `High` (for example `Gemini Neon (High)`). Never let subagents inherit `XHigh` unless the user explicitly asks.
+- **Leaf safety:** Define write/review subagents with `EnableSubagentTools: false` so subagents cannot spawn nested trees.
+- **Return contract:** Subagents write triage/investigation, implementation, and review notes to `.notes/<slug>/` (gitignored; main writes `plan.md`) and return concise digests (`<= 35` lines) to main.
 
 ## Repository Overview
 
