@@ -21,7 +21,7 @@ Orion is Sam's homelab repository holding Docker Compose stacks (`apps/`), stack
 
 ## Hard Boundaries & OPSEC
 
-- **No silent web searches or private-tracker fetches:** Never query, `curl`, `wget`, `search_web`, or `/browser` any private BitTorrent tracker, wiki, or rules page. Every `search_web` and unallowlisted external HTTP command is gated by `PreToolUse` (`force_ask`). For `apps/qbittorrent/README.md` whitelist checks, stop and ask Sam. Never probe third-party URLs unasked on conceptual questions.
+- **Never search or fetch private trackers:** Never use `search_web`, `curl`, `wget`, or `/browser` to look up any private BitTorrent tracker, tracker wiki/rules page, or client whitelist — always ask Sam directly instead. Never probe third-party URLs unasked on conceptual questions.
 - **Secrets & workstation privacy:** Never read, print, copy, or invent (even dummy) `.env` files, `appdata/`, `secrets/`, tokens, or passwords. Never create local `/mnt/user/` paths, and never list unrelated personal folders under `/mnt/c/Users/`.
 - **Multimodal media discipline:** Never `read_file` audio, video, or `.bmp` files (use `ffprobe`/`ffmpeg`). Never load batches of high-res images into main; delegate visual checks to a `research` subagent (`Photo Analyst`, `Model: "Gemini Helium (Medium)"`) and use `tools/sandbox` (`docs/sandbox.md`) when Sam needs to review artwork or themes.
 - **Forgejo safety:** Never merge PRs, and never create, edit, comment on, label, or close issues/PRs until Sam approves the exact draft in chat.

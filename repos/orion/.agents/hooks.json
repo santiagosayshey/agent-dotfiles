@@ -23,7 +23,7 @@
     "enabled": true,
     "PreToolUse": [
       {
-        "matcher": "search_web|run_command|read_file|view_file",
+        "matcher": "read_file|view_file|run_command",
         "hooks": [
           {
             "type": "command",
