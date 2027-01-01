@@ -1,0 +1,37 @@
+{
+  "orion-session-start": {
+    "enabled": true,
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python3 ./hooks/session_start.py",
+        "timeout": 10
+      }
+    ]
+  },
+  "orion-context-watch": {
+    "enabled": true,
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python3 ./hooks/compaction_alert.py",
+        "timeout": 10
+      }
+    ]
+  },
+  "orion-opsec-guard": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "search_web|run_command|read_file|view_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./hooks/guard_orion.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

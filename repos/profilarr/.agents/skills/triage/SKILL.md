@@ -20,7 +20,7 @@ Evaluate an inbound issue, PR, or idea in read-only mode so the user can have an
 1. Pick a short, descriptive slug for `.notes/<slug>/` (for example `issue-1091-xyz` or `security-advisories`).
 2. Select 1-4 likely relevant docs from the `SessionStart` docs index (plus `docs/ARCHITECTURE.md` as fallback if secondary subsystems appear).
 3. If `profilarr-investigator` is not yet defined in this session, define it as a leaf subagent (`EnableWriteTools: true`, `EnableSubagentTools: false`).
-4. Dispatch `profilarr-investigator` with `Model: "Gemini Neon (High)"` using the brief template below. It reads code/docs/git and runs read-only `gh` commands (issues, PRs, search), writes `.notes/<slug>/triage.md`, and returns a `<= 35`-line digest.
+4. Dispatch `profilarr-investigator` with `Model: "Gemini Helium (XHigh)"` using the brief template below. It reads code/docs/git and runs read-only `gh` commands (issues, PRs, search), writes `.notes/<slug>/triage.md`, and returns a `<= 35`-line digest.
 5. Translate the digest into a plain, high-level peer discussion and wait.
    - Do NOT propose a formal plan or start edits until the user asks.
    - Never draft GitHub replies unless the user explicitly asks.

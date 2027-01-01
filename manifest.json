@@ -3,25 +3,103 @@
     "profilarr": {
       "root": "~/code/dictionarry/profilarr",
       "links": [
-        { "src": "repos/profilarr/AGENTS.md", "dst": "AGENTS.md" },
-        { "src": "repos/profilarr/AGENTS.md", "dst": "CLAUDE.md" },
-        { "src": "repos/profilarr/.agents", "dst": ".agents" }
+        {
+          "src": "repos/profilarr/AGENTS.md",
+          "dst": "AGENTS.md"
+        },
+        {
+          "src": "repos/profilarr/AGENTS.md",
+          "dst": "CLAUDE.md"
+        },
+        {
+          "src": "repos/profilarr/.agents",
+          "dst": ".agents"
+        }
       ]
     },
     "cue": {
       "root": "~/code/cue",
       "links": [
-        { "src": "repos/cue/AGENTS.md", "dst": "AGENTS.md" },
-        { "src": "repos/cue/AGENTS.md", "dst": "CLAUDE.md" },
-        { "src": "repos/cue/.agents", "dst": ".agents" }
+        {
+          "src": "repos/cue/AGENTS.md",
+          "dst": "AGENTS.md"
+        },
+        {
+          "src": "repos/cue/AGENTS.md",
+          "dst": "CLAUDE.md"
+        },
+        {
+          "src": "repos/cue/.agents",
+          "dst": ".agents"
+        }
       ]
     },
     "profilarr.com": {
       "root": "~/code/dictionarry/profilarr.com",
       "links": [
-        { "src": "repos/profilarr.com/AGENTS.md", "dst": "AGENTS.md" },
-        { "src": "repos/profilarr.com/AGENTS.md", "dst": "CLAUDE.md" },
-        { "src": "repos/profilarr.com/.agents", "dst": ".agents" }
+        {
+          "src": "repos/profilarr.com/AGENTS.md",
+          "dst": "AGENTS.md"
+        },
+        {
+          "src": "repos/profilarr.com/AGENTS.md",
+          "dst": "CLAUDE.md"
+        },
+        {
+          "src": "repos/profilarr.com/.agents",
+          "dst": ".agents"
+        }
+      ]
+    },
+    "global": {
+      "root": "~/.gemini/config",
+      "links": [
+        {
+          "src": "global/gemini-config/AGENTS.md",
+          "dst": "AGENTS.md"
+        },
+        {
+          "src": "global/gemini-config/hooks.json",
+          "dst": "hooks.json"
+        },
+        {
+          "src": "global/gemini-config/hooks",
+          "dst": "hooks"
+        }
+      ]
+    },
+    "ksp": {
+      "root": "~/code/ksp",
+      "links": [
+        {
+          "src": "repos/ksp/AGENTS.md",
+          "dst": "AGENTS.md"
+        },
+        {
+          "src": "repos/ksp/CLAUDE.md",
+          "dst": "CLAUDE.md"
+        },
+        {
+          "src": "repos/ksp/.agents",
+          "dst": ".agents"
+        }
+      ]
+    },
+    "orion": {
+      "root": "~/code/homelab/orion",
+      "links": [
+        {
+          "src": "repos/orion/AGENTS.md",
+          "dst": "AGENTS.md"
+        },
+        {
+          "src": "repos/orion/AGENTS.md",
+          "dst": "CLAUDE.md"
+        },
+        {
+          "src": "repos/orion/.agents",
+          "dst": ".agents"
+        }
       ]
     }
   }

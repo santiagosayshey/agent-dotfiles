@@ -9,11 +9,11 @@ description: >-
 
 # Profilarr Ticket Pipeline & Subagent Rules
 
-Main session is strictly **Orchestrator-only**: it handles user alignment, tradeoff discussion, planning (`.notes/<slug>/plan.md`), subagent dispatch, and human approval gates. All heavy doc/code reading, editing, verification, and diff reviewing run in leaf subagents so raw code, diffs, and logs never bloat main context.
+Main session acts as **Tech Lead** (Signal vs. Noise): it delegates cold repo search, multi-file edit/test loops, and full invariant audits to leaf subagents, while directly reading the 1-3 anchor files/doc sections before planning and reading `git diff` on changed source files after Implementer returns so it owns the architectural glue.
 
 ## Capability & Model Rules
 
-- **Model cap:** Explicitly set `Model: "Gemini Neon (High)"` (or `High` tier) on every subagent. Never let subagents inherit `XHigh` unless the user explicitly asks.
+- **Model routing:** Explicitly pass `Model: "Gemini Helium (XHigh)"` on `Investigator` and `Model: "Gemini Neon (XHigh)"` on `Implementer` and `Reviewer`.
 - **No recursion:** Every worker subagent is a leaf (`EnableSubagentTools: false`). Only the main Orchestrator dispatches subagents.
 - **Notes directory:** Each ticket uses one gitignored folder `.notes/<slug>/` with up to 4 files:
   - `triage.md` (written by Investigator when started via `triage:`) or `investigation.md` (written by Investigator when started directly via `ticket start`)
@@ -26,7 +26,7 @@ Main session is strictly **Orchestrator-only**: it handles user alignment, trade
 
 | Role | Subagent Type & Flags | Allowed | Forbidden |
 |---|---|---|---|
-| **Orchestrator** | Main session | User alignment, plan discussion, writing `.notes/<slug>/plan.md`, dispatching leaf subagents, human gates | Reading `src/`/`tests/`/`docs/` bodies directly, editing app code, running local test/lint suites |
+| **Tech Lead** | Main session | User alignment, reading 1-3 anchor files & governing `docs/` sections before planning, small surgical edits (`<= ~40` lines in `1-2` read files), writing `.notes/<slug>/plan.md`, dispatching leaf subagents, reading `git diff` post-Implementer, human gates | Cold search thrashing across many files, multi-file test/lint/build loops, raw log/media dumps |
 | **Investigator** | Defined `profilarr-investigator` (`EnableWriteTools: true`, `EnableSubagentTools: false`) | Reading `docs/`, `src/`, `tests/`; read-only `gh` (`gh issue view`, `gh pr view`, `gh issue list`, `gh pr list`); writing **only** `.notes/<slug>/investigation.md` (or `.notes/<slug>/triage.md` when run from `triage`) | Editing any file outside `.notes/<slug>/`, creating branches/commits, pushing, running tests/builds |
 | **Implementer** | Defined `profilarr-implementer` (`EnableWriteTools: true`, `EnableSubagentTools: false`) | Creating working branch off `develop`, editing only files listed in `plan.md`, writing `.notes/<slug>/implementation.md`, running targeted verification once ready to present | Running `git commit` without explicit user instruction, committing on `develop`/`main`, running `git push`, running `gh` mutations, adding `Co-Authored-By` trailers, creating unlisted files, running tests repeatedly mid-edit, adding/upgrading deps without approval |
 | **Reviewer** | Defined `profilarr-reviewer` (`EnableWriteTools: true`, `EnableSubagentTools: false`) | Reading `git diff develop`, `git status -sb`, `git log`, `docs/`, `.greptile/rules.md`, `.notes/<slug>/{plan,implementation}.md`; writing **only** `.notes/<slug>/review.md` | Editing source/docs/test files, creating commits, pushing, running test/build suites |
@@ -41,14 +41,14 @@ Main session is strictly **Orchestrator-only**: it handles user alignment, trade
 5. Present the concise findings and soft options to the user and wait. Do not propose a formal plan or start editing until asked.
 
 ### Stage 2: Discussion & Audit Card (Main + User)
-1. Discuss tradeoffs, architecture, edge cases, and governing `docs/` rules with the user first. Settle all open questions before proposing edits.
+1. Read the 1-3 anchor source files and governing `docs/` section identified by Investigator directly so main sees real types, fixtures, and conventions firsthand. Then discuss tradeoffs, architecture, and edge cases with the user and settle open questions before proposing edits.
 2. Before any code edit (formal tickets and quick/prototype checks, except literal single-spot typo/value fixes), present one plain-English audit card in chat (`Outcome`, 2-5 short `Changing` bullets, 1-line `Not doing`; split into sequential small cards one message at a time if more than 5 bullets are needed) and wait for approval. No file paths, internal symbols, branch names, test commands, or Risks essays in chat.
-3. Only after the user approves the audit card, write the technical contract to `.notes/<slug>/plan.md` mapping the approved bullets 1:1 to exact allowed files, existing fixtures/components to reuse, non-goals, branch name, and targeted verification commands.
+3. Only after the user approves the audit card, write the technical contract to `.notes/<slug>/plan.md` mapping the approved bullets 1:1 to exact allowed files, 1-2 existing sibling examples + fixtures/components to clone, an approximate line-diff ceiling (stop and ask if >2x), non-goals, branch name, and targeted verification commands.
 
 ### Stage 3: Implementation -> Implementer
 1. Dispatch `profilarr-implementer` passing **only** `.notes/<slug>/plan.md` (never pass raw `triage.md` or `investigation.md` to the Implementer, and do not paste walls of text into the prompt).
 2. Implementer creates the working branch off `develop` (if not already on it), executes `plan.md` strictly within the listed files and minimalism ceilings, leaves edits uncommitted unless the user explicitly asked to commit, runs `git status -sb` + `git diff --stat` to prune any unapproved hunk, runs only the verification checks listed in `plan.md` once complete, and writes concise handoff notes to `.notes/<slug>/implementation.md`.
-3. Implementer returns a compact status digest (`<= 25` lines).
+3. Implementer returns a compact status digest (`<= 25` lines). Main runs `git diff --stat` and reads `git diff` on touched source files (skipping lockfiles/generated outputs) to verify fit and scope before launching Reviewer or presenting to the user.
 
 ### Stage 4: Code Review -> Reviewer
 1. Dispatch `profilarr-reviewer` to audit `git diff develop` and `git status -sb` (covering uncommitted working-tree changes alongside any user-requested commits) against `.notes/<slug>/plan.md` only (not raw `triage.md` or `investigation.md`), `.notes/<slug>/implementation.md`, relevant `docs/`, and `.greptile/rules.md`.
@@ -68,7 +68,7 @@ Before first use in a session, define the needed leaf type via `define_subagent`
 - `profilarr-implementer`: `EnableWriteTools: true`, `EnableSubagentTools: false`
 - `profilarr-reviewer`: `EnableWriteTools: true`, `EnableSubagentTools: false`
 
-Always invoke with `Model: "Gemini Neon (High)"`.
+Invoke `Investigator` with `Model: "Gemini Helium (XHigh)"`, and `Implementer` / `Reviewer` with `Model: "Gemini Neon (XHigh)"`.
 
 ### Template 1: Investigator
 ```text
@@ -83,7 +83,7 @@ Starting Docs (read first, and check `docs/ARCHITECTURE.md` if secondary subsyst
 Boundaries:
 - Strictly read-only on repo files and git history. Write ONLY `.notes/<slug>/investigation.md`.
 - Do NOT edit source/docs/test files, do NOT create branches/commits, do NOT run test suites.
-- Read-only `gh` commands (e.g. `gh issue view`, `gh pr view`) are allowed if an issue/PR number was given; never chain commands when BypassSandbox=True.
+- Read-only `gh` commands (e.g. `gh issue view`, `gh pr view`) are allowed if an issue/PR number was given.
 
 Report Structure (`.notes/<slug>/investigation.md`):
 1. Governing doc rules (quote relevant rules verbatim with file/section links).

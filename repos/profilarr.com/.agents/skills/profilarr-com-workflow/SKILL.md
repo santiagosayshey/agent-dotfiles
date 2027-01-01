@@ -9,11 +9,11 @@ description: >-
 
 # profilarr.com Ticket Pipeline & Subagent Rules
 
-Main session is strictly **Orchestrator-only**: it handles user alignment, tradeoff discussion, planning (`.notes/<slug>/plan.md`), subagent dispatch, and human approval gates. All heavy doc/code reading, editing, verification, and diff reviewing run in leaf subagents so raw code, diffs, and logs never bloat main context.
+Main session acts as **Tech Lead** (Signal vs. Noise): it delegates cold repo search, multi-file edit/lint loops, and full technical reviews to leaf subagents, while directly reading the 1-3 anchor files/doc sections before planning and reading `git diff` on changed source files after Implementer returns so it owns the glue.
 
 ## Capability & Model Rules
 
-- **Model cap:** Explicitly set `Model: "Gemini Neon (High)"` (or `High` tier) on every subagent. Never let subagents inherit `XHigh` unless the user explicitly asks.
+- **Model routing:** Explicitly pass `Model: "Gemini Helium (XHigh)"` on `Investigator` and `Model: "Gemini Neon (XHigh)"` on `Implementer` and `Reviewer`.
 - **No recursion:** Every worker subagent is a leaf (`EnableSubagentTools: false`). Only the main Orchestrator dispatches subagents.
 - **Notes directory:** Each ticket uses one gitignored folder `.notes/<slug>/`:
   - `investigation.md` (written by Investigator)
@@ -25,7 +25,7 @@ Main session is strictly **Orchestrator-only**: it handles user alignment, trade
 
 | Role | Subagent Type & Flags | Allowed | Forbidden |
 |---|---|---|---|
-| **Orchestrator** | Main session | User alignment, plan discussion, writing `.notes/<slug>/plan.md`, dispatching leaf subagents, human gates | Reading `src/`/`tests/`/`tooling/`/`docs/` bodies directly, editing app code, running local test/lint suites |
+| **Tech Lead** | Main session | User alignment, reading 1-3 anchor files & governing `docs/` sections before planning, small surgical edits (`<= ~40` lines in `1-2` read files), writing `.notes/<slug>/plan.md`, dispatching leaf subagents, reading `git diff` post-Implementer, human gates | Cold search thrashing across many files, multi-file build/lint/test loops, raw media/generated-data dumps |
 | **Investigator** | Defined `profilarr-com-investigator` (`EnableWriteTools: true`, `EnableSubagentTools: false`) | Reading `docs/`, `src/`, `tests/`, `tooling/`; read-only `gh` (including `Dictionarry-Hub/profilarr` PRs/issues/commits and sibling `../profilarr` for companion docs); writing **only** `.notes/<slug>/investigation.md` | Editing any file outside `.notes/<slug>/`, creating branches/commits, pushing, running tests/builds |
 | **Implementer** | Defined `profilarr-com-implementer` (`EnableWriteTools: true`, `EnableSubagentTools: false`) | Creating working branch off `develop`, editing scoped files, making checkpoint commits freely on that branch, running targeted verification per hybrid testing policy once ready | Committing on `develop`/`main`, running `git push`, running `gh` mutations, adding `Co-Authored-By` trailers, running `compile:pcd`/`build`/full `lint` unless asked, adding/upgrading deps without approval, replacing human writing in dev logs or wiki articles |
 | **Reviewer** | Defined `profilarr-com-reviewer` (`EnableWriteTools: true`, `EnableSubagentTools: false`) | Reading `git diff develop...HEAD`, `git log`, `docs/`, `.notes/<slug>/*.md`; writing **only** `.notes/<slug>/review.md` (technical PRs only) | Editing source/docs/test files, creating commits, pushing, running test/build suites |
@@ -39,15 +39,15 @@ Main session is strictly **Orchestrator-only**: it handles user alignment, trade
 4. Investigator writes the full investigation to `.notes/<slug>/investigation.md` and returns a `<= 35`-line digest.
 5. Present the concise findings and soft options to the user and wait. Do not propose a formal plan or start editing until asked.
 
-### Stage 2: Discussion & Plan (Main + User)
-1. Discuss tradeoffs, structure, edge cases, and doc rules with the user (one topic at a time when there are several decisions).
-2. When the user asks for a plan (or enters plan mode), present the concise plan using the `AGENTS.md` format (Goal, Context, Plan, Risks, branch strategy, validation approach).
-3. Once approved, write the locked plan to `.notes/<slug>/plan.md` so the Implementer (and Reviewer, when technical) read the exact contract from disk.
+### Stage 2: Discussion & Audit Card (Main + User)
+1. Read the 1-3 anchor files (including 1-2 existing sibling examples) and governing `docs/` section identified by Investigator directly, then discuss tradeoffs, structure, and edge cases with the user (one topic at a time when there are several decisions).
+2. Before any code edit (except literal single-spot typo/value fixes), present one plain-English audit card in chat (`Outcome`, 2-5 short `Changing` bullets, 1-line `Not doing`; no file paths, symbols, or Risks essays) and wait for approval.
+3. Once approved, write `.notes/<slug>/plan.md` mapping approved bullets 1:1 to exact allowed files, sibling pattern + components/data to reuse, approximate line-diff ceiling (stop and ask if >2x), non-goals, branch name, and targeted verification commands.
 
 ### Stage 3: Implementation -> Implementer
 1. Dispatch `profilarr-com-implementer` passing file paths to `.notes/<slug>/investigation.md` and `.notes/<slug>/plan.md` (do not paste walls of text into the prompt).
 2. Implementer creates the working branch off `develop` (if not already on it), executes the plan, commits checkpoints freely on that branch, and runs only the targeted verification checks listed in `plan.md` once ready.
-3. Implementer returns a compact status digest (`<= 25` lines).
+3. Implementer returns a compact status digest (`<= 25` lines). Main runs `git diff --stat` and reads `git diff` on touched source files (skipping generated outputs/lockfiles) to verify fit and scope before launching Reviewer or presenting to the user.
 
 ### Stage 4: Technical Code Review -> Reviewer (Technical PRs Only)
 - Run Reviewer on **technical PRs** (Svelte components, routes/loaders, layouts, styling/tokens, serializers, search, filter, tooling, lint rules, CI, or config changes).
@@ -69,7 +69,7 @@ Before first use in a session, define the needed leaf type via `define_subagent`
 - `profilarr-com-implementer`: `EnableWriteTools: true`, `EnableSubagentTools: false`
 - `profilarr-com-reviewer`: `EnableWriteTools: true`, `EnableSubagentTools: false`
 
-Always invoke with `Model: "Gemini Neon (High)"`.
+Invoke `Investigator` with `Model: "Gemini Helium (XHigh)"`, and `Implementer` / `Reviewer` with `Model: "Gemini Neon (XHigh)"`.
 
 ### Template 1: Investigator
 ```text
@@ -84,7 +84,7 @@ Starting Docs (read first, and check `docs/ARCHITECTURE.md` if secondary subsyst
 Boundaries:
 - Strictly read-only on repo files and git history. Write ONLY `.notes/<slug>/investigation.md`.
 - Do NOT edit source/docs/test files, do NOT create branches/commits, do NOT run test/build suites.
-- Read-only `gh` commands (including `Dictionarry-Hub/profilarr` PRs/issues) and reading sibling `../profilarr` are allowed when verifying companion docs or API/PCD behavior; never chain commands when BypassSandbox=True.
+- Read-only `gh` commands (including `Dictionarry-Hub/profilarr` PRs/issues) and reading sibling `../profilarr` are allowed when verifying companion docs or API/PCD behavior.
 
 Report Structure (`.notes/<slug>/investigation.md`):
 1. Governing doc rules (quote relevant rules verbatim with file/section links).
@@ -119,7 +119,7 @@ Rules & Boundaries:
 - Writing policy: assist with user docs (`src/routes/(docs)/`, `src/routes/+page.svx`) without replacing human writing; never draft or rewrite dev logs or wiki articles (`src/routes/(articles)/`) except structure, frontmatter, components, or exact user-supplied copy.
 - Docs-page checklist (when touching `.svx` docs): verify `data.ts` extraction for `componentsToMarkdown`, `next` frontmatter links, `groupDescription` on parent pages, media `alt` (>= 15 chars) / `Video` `description` (>= 50 chars) / `InlineIcon` `label`, single-line Mermaid `accDescr`, and `[style=light]`/`[style=dark]` screenshot pairs.
 - Hybrid TDD & Local Testing Policy: for logic/tooling/serializers/search/filter/lint rules, write tests first -> confirm Red with targeted `pnpm test <path>` -> implement -> run targeted verification from `plan.md` once ready. For UI or docs edits, run at most a single fast source-only check (`pnpm lint:ui`, `pnpm lint:media`, `pnpm lint:eslint`, `pnpm format:check`) if listed in `plan.md`. Do NOT run `compile:pcd`, `build`, or full `lint`/`check` locally unless `plan.md` explicitly asks.
-- Stay strictly scoped to `plan.md`. Note any unrelated issues found instead of fixing them.
+- Minimalism & sibling-size ceilings: touch ONLY files listed in `plan.md` (no unlisted files), match the size/pattern of existing sibling components, add zero unrequested UI chrome, sample data, or defensive guards, stop if diff exceeds ~2x the planned budget, and run `git diff --stat` to revert any hunk not required by `plan.md`. Note unrelated issues instead of fixing them.
 
 Return Digest (<= 25 lines):
 - Branch name and `git log --oneline develop..HEAD`

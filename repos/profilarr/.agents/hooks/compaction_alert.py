@@ -16,7 +16,7 @@ WARN_200K = 200_000
 WARN_300K = 300_000
 
 # Flag single-turn context growth >= 35k tokens when main did not delegate via invoke_subagent.
-SPIKE_TOKEN_LIMIT = 35_000
+SPIKE_TOKEN_LIMIT = 60_000
 
 
 def _resolve_repo_root(payload: dict) -> Path:
@@ -195,7 +195,7 @@ def main() -> None:
         steps.append(
             (
                 f"Context has reached ~{k_tok}k tokens (300k warning; no hard stop). "
-                "Add ONE brief line at the end of THIS reply only noting that context crossed 300k "
+                "Never skip workflow stages or punt active work mid-task; finish the active step normally, and add ONE brief line at the end of THIS reply only noting that context crossed 300k "
                 "and suggesting a fresh session at the next clean boundary. Do not repeat on later turns.",
                 f"**[CONTEXT ~{k_tok}k]** Crossed 300k. Consider starting a fresh session at the next clean boundary.",
             )
@@ -221,8 +221,8 @@ def main() -> None:
         steps.append(
             (
                 f"DELEGATION CHECK: The previous main-session turn added ~{k_delta}k tokens without calling "
-                "`invoke_subagent`. Keep main strictly Orchestrator-only per AGENTS.md and `profilarr-workflow`: "
-                "delegate doc/code investigations, implementations, and code reviews to subagents.",
+                "`invoke_subagent`. Keep main focused on Signal (anchor files and diffs) and delegate "
+                "broad repo searches, large file dumps, and test/build loops to `profilarr-workflow` subagents.",
                 f"**[CONTEXT SPIKE +{k_delta}k]** Main grew by ~{k_delta}k without delegating; "
                 "route heavy reads/edits/reviews through `profilarr-workflow` subagents.",
             )

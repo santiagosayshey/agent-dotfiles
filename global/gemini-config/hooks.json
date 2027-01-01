@@ -1,0 +1,17 @@
+{
+  "global-media-guard": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "read_file|view_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./hooks/guard_media.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

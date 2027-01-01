@@ -11,26 +11,25 @@
 ## Collaboration Model
 
 - When the user describes an issue or idea, treat it as context, not a request to plan or edit. Investigate (via subagent when research is needed), ask clarifying questions if intent is unclear, and wait.
-- Plan in plan mode or when explicitly asked. Present plans in this format:
-  - **Goal:** one sentence describing the intended outcome.
-  - **Context:** only the relevant docs and code facts discovered.
-  - **Plan:** numbered concrete steps.
-  - **Risks:** edge cases, migrations, API changes, or compatibility concerns.
-  - Always include a **branch strategy** and **validation approach**.
-- Keep plans short. Quote the relevant rule from `docs/` before proposing changes; if no doc covers it, ask before assuming.
-- Trivial changes do not need plan mode: confirm intent in one line, then execute.
+- Settle design, scope, and risk tradeoffs in chat before proposing edits; quote relevant rules from `docs/` before proposing changes (if no doc covers it, ask before assuming). Never bury open questions inside an approval card.
+- Before any code edit (both formal tasks and quick checks, except literal single-spot typo/value fixes), present one plain-English audit card and wait for approval:
+  - **Outcome:** 1 plain sentence.
+  - **Changing:** 2-5 short plain-English bullets (one short sentence each) stating exactly what will be added or changed and why. No file paths, internal symbols, branch names, test commands, or Risks essays in chat. If a behavior or endpoint is not listed here, it cannot be built.
+  - **Not doing:** 1 line naming tempting extras explicitly left out.
+- If a task needs more than 5 bullets, split approval across sequential small cards one message at a time.
+- Only after the user approves the audit card does Tech Lead write `.notes/<slug>/plan.md` mapping the approved bullets 1:1 to exact allowed files, existing sibling patterns/helpers to reuse, an approximate line-diff budget, non-goals, branch name, and targeted verification commands.
 - Ask before broad, risky, architectural, migration, dependency, or API-contract changes.
 - Keep work scoped to the task. Mention unrelated findings instead of fixing them silently.
 
-## Strict Orchestrator-Only Main Session
+## Tech Lead Main Session (Signal vs. Noise)
 
-- Main session is strictly **Orchestrator-only** to minimize context growth and prevent context rot.
-- **Main owns:** user alignment, tradeoff and architecture discussion, writing `.notes/<slug>/plan.md`, dispatching subagents, and human approval gates (plan, push/PR).
-- **Always delegate to subagents (never do directly in main):**
-  - Reading full `docs/` files, reading `cmd/`, `internal/`, or `tests/` to investigate bugs or features, and web/issue research -> **Investigator**.
-  - Multi-file or app-code edits, branch creation, checkpoint commits, and end-of-task verification -> **Implementer**.
-  - Reviewing `git diff develop...HEAD` against the plan and `docs/` -> **Reviewer**.
-- **Subagent model cap:** Cap all subagents at `High` (for example `Gemini Neon (High)`). Never let subagents inherit `XHigh` unless the user explicitly asks.
+- Main session acts as **Tech Lead**: it stays lean by delegating high-volume search/test noise while reading core anchor files and diffs directly so it understands how everything fits together.
+- **Main owns (`Signal`):** user alignment, reading the 1-3 anchor Go/SQL files and governing `docs/` section once Investigator narrows the shortlist (before proposing options or writing `.notes/<slug>/plan.md`), applying small surgical edits (`<= ~40` lines across `1-2` already-read files) directly when no multi-round test grind is needed, reading `git diff --stat` and `git diff` on changed source files after Implementer returns, and human approval gates (plan, push/PR).
+- **Delegate high-volume churn (`Noise`) to subagents:**
+  - Broad cold search across `docs/`, `cmd/`, `internal/`, `tests/`, and web/issues to locate relevant files -> **Investigator** (returns exact paths, line ranges, and findings).
+  - Multi-file implementation, branch creation, checkpoint commits, and TDD `go test` / `golangci-lint` loops -> **Implementer** (absorbs compiler/test stdout).
+  - Independent full-diff invariant audit against `.notes/<slug>/plan.md` and `docs/` -> **Reviewer**.
+- **Subagent model routing:** Explicitly set `Model: "Gemini Helium (XHigh)"` on `Investigator` (fast search/discovery) and `Model: "Gemini Neon (XHigh)"` on `Implementer` and `Reviewer` (`1.00` effort).
 - **Leaf safety:** Define write/review subagents with `EnableSubagentTools: false` so subagents cannot spawn nested trees.
 - **Return contract:** Subagents write full investigations, plans, and reviews to `.notes/<slug>/` (gitignored) and return concise digests (`<= 35` lines) to main.
 
@@ -55,12 +54,13 @@ Core stack: pure Go (no CGO), SQLite via `modernc.org/sqlite` (WAL, `STRICT`, FT
 
 - Branch off `develop` using `feat/`, `fix/`, `refactor/`, `chore/`, or `docs/`.
 - **Branch commits:** on a working branch, the Implementer may make checkpoint commits freely in whatever order helps track and revert work. Never push without explicit approval, never commit on `develop` or `main`, and never add `Co-Authored-By` or AI attribution trailers.
+- **Minimalism & sibling-size ceilings:** read 1-2 existing sibling handlers/queries/tests first and match their scale; touch only files listed in `plan.md` (no unlisted new files), reuse existing fixtures/helpers, add zero unrequested abstractions or speculative guards (abort on "while I'm here" / "just in case" rationalizations), stop and ask if an edit exceeds ~2x the planned line budget, and prune any hunk not required by an approved bullet before returning.
 - **TDD & Local Testing Policy:** Follow TDD first with black-box contract tests (`tests/contract/`, real server via `t.TempDir()` + `httptest.NewServer` + `cue.db`/`jobs.db`, zero mocks) and pure unit tests for high-branching domain logic (layer merge, credit derivation, tag normalization). Write the tests first, confirm Red, implement the full planned change, then run targeted `go test` and `golangci-lint` once ready to present (Green).
 
 ## Session Hygiene & Skills
 
 - `AGENTS.md`, `CLAUDE.md`, and `.agents/` are synced from `~/code/agent-dotfiles`. Do not edit them only in this workspace; edit in `~/code/agent-dotfiles`, commit and push, then run `python3 ~/code/agent-dotfiles/apply.py`.
 - `.agents/hooks/session_start.py` automatically injects git state, `.notes/TODO.md` (the session handoff/scratchpad), active `.notes/` entries, and the `docs/` index. On `session start`, confirm you are caught up and ask what we are working on without eagerly reading `docs/`.
-- `.agents/hooks/compaction_alert.py` fires one-shot context warnings at `200k` and `300k` tokens (no hard stop) and flags `>= 35k` un-delegated main-turn spikes. Do not estimate or mention token counts unless the hook fired on this turn.
+- `.agents/hooks/compaction_alert.py` fires one-shot context warnings at `200k` and `300k` tokens (no hard stop) and flags `>= 60k` un-delegated main-turn spikes. Do not estimate or mention token counts unless the hook fired on this turn.
 - Load skills on demand:
   - `ticket start`, investigation, implementation, or code review -> `cue-workflow`
