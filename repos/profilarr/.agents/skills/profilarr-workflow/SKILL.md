@@ -29,7 +29,7 @@ Main session acts as **Tech Lead** (Signal vs. Noise): it delegates cold repo se
 | **Tech Lead** | Main session | User alignment, reading 1-3 anchor files & governing `docs/` sections before planning, small surgical edits (`<= ~40` lines in `1-2` read files), writing `.notes/<slug>/plan.md`, dispatching leaf subagents, reading `git diff` post-Implementer, human gates | Cold search thrashing across many files, multi-file test/lint/build loops, raw log/media dumps |
 | **Investigator** | Defined `profilarr-investigator` (`EnableWriteTools: true`, `EnableSubagentTools: false`) | Reading `docs/`, `src/`, `tests/`; read-only `gh` (`gh issue view`, `gh pr view`, `gh issue list`, `gh pr list`); writing **only** `.notes/<slug>/investigation.md` (or `.notes/<slug>/triage.md` when run from `triage`) | Editing any file outside `.notes/<slug>/`, creating branches/commits, pushing, running tests/builds |
 | **Implementer** | Defined `profilarr-implementer` (`EnableWriteTools: true`, `EnableSubagentTools: false`) | Creating working branch off `develop`, editing only files listed in `plan.md`, writing `.notes/<slug>/implementation.md`, running targeted verification once ready to present | Running `git commit` without explicit user instruction, committing on `develop`/`main`, running `git push`, running `gh` mutations, adding `Co-Authored-By` trailers, creating unlisted files, running tests repeatedly mid-edit, adding/upgrading deps without approval |
-| **Reviewer** | Defined `profilarr-reviewer` (`EnableWriteTools: true`, `EnableSubagentTools: false`) | Reading `git diff develop`, `git status -sb`, `git log`, `docs/`, `.greptile/rules.md`, `.notes/<slug>/{plan,implementation}.md`; writing **only** `.notes/<slug>/review.md` | Editing source/docs/test files, creating commits, pushing, running test/build suites |
+| **Reviewer** | Defined `profilarr-reviewer` (`EnableWriteTools: true`, `EnableSubagentTools: false`) | Reading `git diff develop`, `git status -sb`, `git log`, `docs/`, `.greptile/rules.md`, `.notes/<slug>/{plan,implementation}.md`, and `~/code/dictionarry/profilarr.com/src/routes/(docs)/` (or read-only `gh search code --repo Dictionarry-Hub/profilarr.com`); writing **only** `.notes/<slug>/review.md` | Editing source/docs/test files, creating commits, pushing, running test/build suites |
 
 ## Ticket Lifecycle
 
@@ -51,12 +51,12 @@ Main session acts as **Tech Lead** (Signal vs. Noise): it delegates cold repo se
 3. Implementer returns a compact status digest (`<= 25` lines). Main runs `git diff --stat` and reads `git diff` on touched source files (skipping lockfiles/generated outputs) to verify fit and scope before launching Reviewer or presenting to the user.
 
 ### Stage 4: Code Review -> Reviewer
-1. Dispatch `profilarr-reviewer` to audit `git diff develop` and `git status -sb` (covering uncommitted working-tree changes alongside any user-requested commits) against `.notes/<slug>/plan.md` only (not raw `triage.md` or `investigation.md`), `.notes/<slug>/implementation.md`, relevant `docs/`, and `.greptile/rules.md`.
-2. Reviewer flags any unapproved file, UI element, fixture, abstraction, or defensive guard for deletion (and does not suggest speculative P2 edge-case additions outside `plan.md`), writes P0/P1/P2 findings with exact `file:line` references to `.notes/<slug>/review.md`, and returns a compact verdict + findings digest (`<= 35` lines).
+1. Dispatch `profilarr-reviewer` to audit `git diff develop` and `git status -sb` (covering uncommitted working-tree changes alongside any user-requested commits) against `.notes/<slug>/plan.md` only (not raw `triage.md` or `investigation.md`), `.notes/<slug>/implementation.md`, relevant `docs/`, `.greptile/rules.md`, and user-facing guides in `profilarr.com`.
+2. Reviewer flags any unapproved file, UI element, fixture, abstraction, or defensive guard for deletion (and does not suggest speculative P2 edge-case additions outside `plan.md`), checks whether user-facing docs in `profilarr.com` are affected by the diff, writes P0/P1/P2 findings with exact `file:line` references to `.notes/<slug>/review.md`, and returns a compact verdict + findings digest (`<= 35` lines).
 3. Present findings to the user. Only dispatch Implementer for fixes the user approves.
 
 ### Stage 5: Finish -> `ticket-complete`
-When the user says `ticket complete`, load the `ticket-complete` skill to propose the PR title/body, push, open the PR, watch CI, and summarize Greptile/Potty feedback.
+When the user says `ticket complete`, load the `ticket-complete` skill to propose the PR title/body, push, open the PR, watch CI, and summarize Greptile feedback.
 
 ---
 
@@ -148,10 +148,12 @@ Audit Checklist:
 - Correctness, edge cases within approved scope, data loss, upgrade/migration safety, security flaws, secret stripping.
 - Plan completeness and bloat check: flag any unapproved file, UI element, fixture, abstraction, or defensive guard for deletion; do NOT suggest speculative P2 edge-case additions outside `plan.md`.
 - Repo invariants (`.greptile/rules.md`): migrations, Svelte 5 no runes, `#stores/page.ts`, `#` imports, no `any`, `#ui/*`, `/api/v1/*` OpenAPI artifacts, in-repo `docs/` accuracy (no history/measurements), no em dashes.
+- User-facing docs (`profilarr.com`): check whether this diff changes user-visible behavior, settings, env vars, defaults, setup/upgrade steps, UI workflows, or contribution rules documented in `~/code/dictionarry/profilarr.com/src/routes/(docs)/` (fall back to read-only `gh search code --repo Dictionarry-Hub/profilarr.com` if unavailable). Ignore OpenAPI-generated API reference pages and pre-existing doc gaps; report only mismatches introduced or left behind by this change (`file:line`).
 - Classify findings as P0/P1 (blocking) or P2 (non-blocking) with exact `file:line`.
 
 Return Digest (<= 35 lines):
 - Verdict: `CLEAN` / `CHANGES REQUESTED` / `NOTES ONLY`
 - File path: `.notes/<slug>/review.md`
+- User-facing docs (`profilarr.com`): `not affected` / `needs update` (`file:line` -> mismatch)
 - Numbered P0/P1 blockers and P2 suggestions (`file:line` -> issue -> suggested fix)
 ```
